@@ -1,0 +1,223 @@
+{
+  "samples": [
+    {
+      "id": "FD01",
+      "fmt": "docx",
+      "group": "fixture",
+      "source": "original",
+      "feature": "ledger-table",
+      "sha256": "51caff8626b4b8a8c0aeeed544e29dc9fbf9becfb87ddd596ac78387e8f41b04",
+      "bytes": 12190
+    },
+    {
+      "id": "FD02",
+      "fmt": "docx",
+      "group": "fixture",
+      "source": "original",
+      "feature": "two-column-zh",
+      "sha256": "0c9d59107ec28980980b01c239683fd83f6fc1ce12a25ba9d0ff5b018d92ad00",
+      "bytes": 12001
+    },
+    {
+      "id": "FD03",
+      "fmt": "docx",
+      "group": "fixture",
+      "source": "original",
+      "feature": "two-rasters",
+      "sha256": "70a31cd0e09826257604587a94319b878915bda30a9ae942c1e66322f21c8fb3",
+      "bytes": 13685
+    },
+    {
+      "id": "FD04",
+      "fmt": "docx",
+      "group": "fixture",
+      "source": "original",
+      "feature": "long-table",
+      "sha256": "42137ac60ecbb04cc634bb316b309913ecc9457fb0cb7e61daaee691a9b05d7a",
+      "bytes": 12703
+    },
+    {
+      "id": "FD05",
+      "fmt": "docx",
+      "group": "fixture",
+      "source": "original",
+      "feature": "page-breaks",
+      "sha256": "47f178a36c27679c678104488aaa5af62c378ba7ec410f7663bdffc33571be40",
+      "bytes": 15717
+    },
+    {
+      "id": "FD06",
+      "fmt": "docx",
+      "group": "challenge",
+      "source": "original",
+      "feature": "landscape-columns",
+      "sha256": "6d64ba7cf1d38712bccb3e3aa731fe69cc74c1cb3f1db70dad0aabbc693a6248",
+      "bytes": 11998
+    },
+    {
+      "id": "FD07",
+      "fmt": "docx",
+      "group": "challenge",
+      "source": "original",
+      "feature": "headers-repeated",
+      "sha256": "8ba8d48888a119d3677ee599878eb71ec1f6f2b8562b635e76317a528aff541c",
+      "bytes": 15730
+    },
+    {
+      "id": "FD08",
+      "fmt": "docx",
+      "group": "stress",
+      "source": "original",
+      "feature": "ten-sections",
+      "sha256": "4175069d65af245410aac24322d53daf58ce6fbf41066d3efc02dff02552d9b0",
+      "bytes": 20251
+    },
+    {
+      "id": "FP01",
+      "fmt": "pptx",
+      "group": "fixture",
+      "source": "original",
+      "feature": "shape-bars",
+      "sha256": "0de71fa45c4202c8ced12b77c8fbb32aa64140440e4e203d2eb5f69f32e3c61a",
+      "bytes": 14956
+    },
+    {
+      "id": "FP02",
+      "fmt": "pptx",
+      "group": "fixture",
+      "source": "original",
+      "feature": "mixed-styles",
+      "sha256": "87d34114f4b604726f5091e0ed34875508c181976ac9cc9da45ea917c51959fe",
+      "bytes": 20491
+    },
+    {
+      "id": "FP03",
+      "fmt": "pptx",
+      "group": "fixture",
+      "source": "original",
+      "feature": "image-pairs",
+      "sha256": "08d7d960279e621430396f46b82747947e09280beb63c140de2613ec56a01087",
+      "bytes": 24996
+    },
+    {
+      "id": "FP04",
+      "fmt": "pptx",
+      "group": "fixture",
+      "source": "original",
+      "feature": "table",
+      "sha256": "783e59ffda5f7b6ebc657cc170780760da6dabb422252b4055fc27ea058013d5",
+      "bytes": 21897
+    },
+    {
+      "id": "FP05",
+      "fmt": "pptx",
+      "group": "fixture",
+      "source": "original",
+      "feature": "standard-aspect",
+      "sha256": "74a9d5a846ed23612be23b254c61f7fa0b2c3cfce081453a8bb736d54c0fa5ec",
+      "bytes": 20905
+    },
+    {
+      "id": "FP06",
+      "fmt": "pptx",
+      "group": "challenge",
+      "source": "original",
+      "feature": "bilingual",
+      "sha256": "9ca0bae4210054b3b9fbadb490fc00b555af946b4fca26ac3844ed4fa1afce0d",
+      "bytes": 20489
+    },
+    {
+      "id": "FP07",
+      "fmt": "pptx",
+      "group": "challenge",
+      "source": "original",
+      "feature": "narrow-image-pairs",
+      "sha256": "8a9c2f27b81b0d95cdc468f9f3cafd786ef397490afea17a74254b1ce933dd59",
+      "bytes": 33496
+    },
+    {
+      "id": "FP08",
+      "fmt": "pptx",
+      "group": "stress",
+      "source": "original",
+      "feature": "fourteen-slides",
+      "sha256": "3da5d017b26884bb731480ea03b6bc3cff3e5420746541c7383160e2c704781a",
+      "bytes": 64654
+    },
+    {
+      "id": "FX01",
+      "fmt": "xlsx",
+      "group": "fixture",
+      "source": "original",
+      "feature": "amount-date-percent",
+      "sha256": "fa85d4f68c9382fa92983ee3da00bf22d480d1302db01d6a40a54ff3b4dd04ac",
+      "bytes": 7239
+    },
+    {
+      "id": "FX02",
+      "fmt": "xlsx",
+      "group": "fixture",
+      "source": "original",
+      "feature": "merge-sum",
+      "sha256": "84e41a501a792d4d890d0e2fa657e65e1ced82c741e0cc9a2be38064184ac312",
+      "bytes": 7400
+    },
+    {
+      "id": "FX03",
+      "fmt": "xlsx",
+      "group": "fixture",
+      "source": "original",
+      "feature": "rich-text-logical",
+      "sha256": "8f4d1c5d9598c046d2d498e5a9623f2d949c51685505e73e7520599147eb6667",
+      "bytes": 8845
+    },
+    {
+      "id": "FX04",
+      "fmt": "xlsx",
+      "group": "fixture",
+      "source": "original",
+      "feature": "frozen-panes",
+      "sha256": "3bbac0b387d5e3a49368f433061c993c2561795a2864783914bc9f4e23c4d2ab",
+      "bytes": 11764
+    },
+    {
+      "id": "FX05",
+      "fmt": "xlsx",
+      "group": "fixture",
+      "source": "original",
+      "feature": "hidden-first-sheet",
+      "sha256": "6360966f38c594051b58482482b5fc2ff9ec80a2f0cce608ffe5242336131dea",
+      "bytes": 9577
+    },
+    {
+      "id": "FX06",
+      "fmt": "xlsx",
+      "group": "challenge",
+      "source": "original",
+      "feature": "negative-brackets",
+      "sha256": "82d618ec698db21a828f938ad52c90da7dab4e9cd9cfa23b51df070564c9402f",
+      "bytes": 9210
+    },
+    {
+      "id": "FX07",
+      "fmt": "xlsx",
+      "group": "challenge",
+      "source": "original",
+      "feature": "hidden-row-column",
+      "sha256": "318aa3f8dee1191f559e5528c52d566e0c02c0e1af7e4d1a106ea2f6bc778208",
+      "bytes": 7649
+    },
+    {
+      "id": "FX08",
+      "fmt": "xlsx",
+      "group": "stress",
+      "source": "original",
+      "feature": "bounds-AX200",
+      "sha256": "7c328b69d1005d326496435ca133acf30d1d3c9ab11e70210f1736a4872c66e8",
+      "bytes": 18807
+    }
+  ],
+  "excluded": [],
+  "reserve": [],
+  "gaps": []
+}

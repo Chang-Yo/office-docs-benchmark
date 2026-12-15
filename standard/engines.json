@@ -1,0 +1,158 @@
+{
+  "docx": [
+    {
+      "name": "docx-preview",
+      "code": "docx-preview",
+      "version": "0.4.1",
+      "assets": {
+        "jszip/dist/jszip.min.js": "7f839b2d4688b845c105ebf5d2f9803075f91ea0fe72bdaac176c3a04dd3d2c1",
+        "docx-preview/dist/docx-preview.min.js": "c4a133c65a112799e35b143c572dfff9e923a3bf39b5fd3b07a06aa0f8f530c2"
+      },
+      "mode": "words",
+      "selector": "section.docx"
+    },
+    {
+      "name": "office-lite",
+      "code": "office-lite",
+      "version": "0.1.7",
+      "assets": {
+        "chart.js": "0845bcc70bfd04a074b7e0039d717099ee3c209f9bc1e68acd7147aeb82aec96",
+        "docx/index.js": "b195b3ef95698ce72604c31927a6b31566fbba9109a0a22de8d8bc2d7fd4dc4a",
+        "docx/parse.js": "6c6e03f740fd440d8885b6bcbaacf47da480f3743b45fee14cd5f0982db4611d",
+        "docx/render.js": "6a93d21076027b12976c2310203bcd0dbc8ae257640c9aa257ea511822273633",
+        "index.js": "7d3a2a8aa0f0e15616e1d06923624faef0a314e8c2831236df9d5e87b1dab50f",
+        "pptx/index.js": "80476dff7d931ccd95bd2ea2d2abab98efdff803d8f90a0515440612e5617f19",
+        "pptx/parse.js": "909e858df53fb4ddf3aff95748e6b335f7e5be1aa21c5713c29abbc086f47ec7",
+        "pptx/render.js": "c29cf15fa91c6e2b6dbe04b258ee0f1e99a8c77bb1b90e8559a9e6843fda252b",
+        "pptx/vue.js": "1cda77f6031410fee1a43251e5ed047490297a2dc7d7027f375b20b3bfefb0e0",
+        "theme.js": "f4036cb09a6c76fd440eb86c34a878f9784878f10663f47bff69fc27b2afac71",
+        "vue.js": "94e0b8b19d559b3a7677580bf018808503c816c57abb21d3f42e4bee14db2a54",
+        "xlsx/index.js": "323339a159c272628de3a46ea597cc8073d8ed7df3993a1841c4a3522cd0ff41",
+        "xlsx/numfmt.js": "f687e3645cb8de82369a0659c5672fa7c2a7e6c1622126954ce47b80f480185e",
+        "xlsx/parse.js": "0e82f5e0e45ec33fbdc05ed5567fcdbb12fd8a8bb0e1d8decf050523c3c36171",
+        "xlsx/render.js": "c0550770128f442e1fdc3b8b4d6cf5f874cae33717d07a96de0460d32b0c83b7",
+        "xlsx/vendor/ssf.js": "a4892d9ccfdc46f66c98d443ff1c28cda48efc18f73a1e753fae835585259fb3",
+        "xml.js": "ae4089875c6abd0cf8dc4125138f7451ab78b0434ffcd5bb7e9062e49efa0931",
+        "zip.js": "51c9b88652560a8aec3bf5593ce95ece50ad019b83816a74cc86cc66645a1c2a"
+      },
+      "mode": "words",
+      "selector": ".dl-page"
+    },
+    {
+      "name": "vue-office",
+      "code": "vue-office",
+      "version": "1.6.3",
+      "assets": {
+        "vue/dist/vue.global.prod.js": "c2e4b888ecbb12c7b24fd5e8bf65483ceaab73c37b79402f7968023977ed3e81",
+        "vue-demi/lib/index.iife.js": "783e3e694be8ccc60b911b8100696a5b12284b2a64fa67199fabf00fa94a042f",
+        "@vue-office/docx/lib/v3/vue-office-docx.umd.js": "8f90070aa7936d8b49d0df4f3516703558d5be6a80c58006d9af8658cc6a5c72",
+        "@vue-office/docx/lib/v3/index.css": "74513cf2b9649fb031115ade240b3e0623883e38104a79ccf81135c76faeb1f8"
+      },
+      "mode": "words",
+      "selector": "section.docx"
+    }
+  ],
+  "pptx": [
+    {
+      "name": "office-lite",
+      "code": "office-lite",
+      "version": "0.1.7",
+      "assets": {
+        "chart.js": "0845bcc70bfd04a074b7e0039d717099ee3c209f9bc1e68acd7147aeb82aec96",
+        "docx/index.js": "b195b3ef95698ce72604c31927a6b31566fbba9109a0a22de8d8bc2d7fd4dc4a",
+        "docx/parse.js": "6c6e03f740fd440d8885b6bcbaacf47da480f3743b45fee14cd5f0982db4611d",
+        "docx/render.js": "6a93d21076027b12976c2310203bcd0dbc8ae257640c9aa257ea511822273633",
+        "index.js": "7d3a2a8aa0f0e15616e1d06923624faef0a314e8c2831236df9d5e87b1dab50f",
+        "pptx/index.js": "80476dff7d931ccd95bd2ea2d2abab98efdff803d8f90a0515440612e5617f19",
+        "pptx/parse.js": "909e858df53fb4ddf3aff95748e6b335f7e5be1aa21c5713c29abbc086f47ec7",
+        "pptx/render.js": "c29cf15fa91c6e2b6dbe04b258ee0f1e99a8c77bb1b90e8559a9e6843fda252b",
+        "pptx/vue.js": "1cda77f6031410fee1a43251e5ed047490297a2dc7d7027f375b20b3bfefb0e0",
+        "theme.js": "f4036cb09a6c76fd440eb86c34a878f9784878f10663f47bff69fc27b2afac71",
+        "vue.js": "94e0b8b19d559b3a7677580bf018808503c816c57abb21d3f42e4bee14db2a54",
+        "xlsx/index.js": "323339a159c272628de3a46ea597cc8073d8ed7df3993a1841c4a3522cd0ff41",
+        "xlsx/numfmt.js": "f687e3645cb8de82369a0659c5672fa7c2a7e6c1622126954ce47b80f480185e",
+        "xlsx/parse.js": "0e82f5e0e45ec33fbdc05ed5567fcdbb12fd8a8bb0e1d8decf050523c3c36171",
+        "xlsx/render.js": "c0550770128f442e1fdc3b8b4d6cf5f874cae33717d07a96de0460d32b0c83b7",
+        "xlsx/vendor/ssf.js": "a4892d9ccfdc46f66c98d443ff1c28cda48efc18f73a1e753fae835585259fb3",
+        "xml.js": "ae4089875c6abd0cf8dc4125138f7451ab78b0434ffcd5bb7e9062e49efa0931",
+        "zip.js": "51c9b88652560a8aec3bf5593ce95ece50ad019b83816a74cc86cc66645a1c2a"
+      },
+      "mode": "words",
+      "selector": ".pl-slide"
+    },
+    {
+      "name": "pptxjs",
+      "code": "pptxjs",
+      "version": "2.0.0",
+      "assets": {
+        "@meshesha/pptxjs/dist/pptxjs.umd.js": "95d9efb216258a6e07c76134d08c78da4b01fa6bb05f3e40efc22453b43a6b87"
+      },
+      "mode": "words",
+      "selector": ".pptxjs-slide-wrap"
+    },
+    {
+      "name": "vue-office",
+      "code": "vue-office",
+      "version": "1.0.1",
+      "assets": {
+        "vue/dist/vue.global.prod.js": "c2e4b888ecbb12c7b24fd5e8bf65483ceaab73c37b79402f7968023977ed3e81",
+        "vue-demi/lib/index.iife.js": "783e3e694be8ccc60b911b8100696a5b12284b2a64fa67199fabf00fa94a042f",
+        "@vue-office/pptx/lib/v3/vue-office-pptx.umd.js": "9fcbc3e292e68b0b7cf24cbfca4d6c5bb1d320b0607853e76f90292eccd98acc"
+      },
+      "mode": "words",
+      "selector": ".pptx-preview-slide-wrapper"
+    }
+  ],
+  "xlsx": [
+    {
+      "name": "office-lite",
+      "code": "office-lite",
+      "version": "0.1.7",
+      "assets": {
+        "chart.js": "0845bcc70bfd04a074b7e0039d717099ee3c209f9bc1e68acd7147aeb82aec96",
+        "docx/index.js": "b195b3ef95698ce72604c31927a6b31566fbba9109a0a22de8d8bc2d7fd4dc4a",
+        "docx/parse.js": "6c6e03f740fd440d8885b6bcbaacf47da480f3743b45fee14cd5f0982db4611d",
+        "docx/render.js": "6a93d21076027b12976c2310203bcd0dbc8ae257640c9aa257ea511822273633",
+        "index.js": "7d3a2a8aa0f0e15616e1d06923624faef0a314e8c2831236df9d5e87b1dab50f",
+        "pptx/index.js": "80476dff7d931ccd95bd2ea2d2abab98efdff803d8f90a0515440612e5617f19",
+        "pptx/parse.js": "909e858df53fb4ddf3aff95748e6b335f7e5be1aa21c5713c29abbc086f47ec7",
+        "pptx/render.js": "c29cf15fa91c6e2b6dbe04b258ee0f1e99a8c77bb1b90e8559a9e6843fda252b",
+        "pptx/vue.js": "1cda77f6031410fee1a43251e5ed047490297a2dc7d7027f375b20b3bfefb0e0",
+        "theme.js": "f4036cb09a6c76fd440eb86c34a878f9784878f10663f47bff69fc27b2afac71",
+        "vue.js": "94e0b8b19d559b3a7677580bf018808503c816c57abb21d3f42e4bee14db2a54",
+        "xlsx/index.js": "323339a159c272628de3a46ea597cc8073d8ed7df3993a1841c4a3522cd0ff41",
+        "xlsx/numfmt.js": "f687e3645cb8de82369a0659c5672fa7c2a7e6c1622126954ce47b80f480185e",
+        "xlsx/parse.js": "0e82f5e0e45ec33fbdc05ed5567fcdbb12fd8a8bb0e1d8decf050523c3c36171",
+        "xlsx/render.js": "c0550770128f442e1fdc3b8b4d6cf5f874cae33717d07a96de0460d32b0c83b7",
+        "xlsx/vendor/ssf.js": "a4892d9ccfdc46f66c98d443ff1c28cda48efc18f73a1e753fae835585259fb3",
+        "xml.js": "ae4089875c6abd0cf8dc4125138f7451ab78b0434ffcd5bb7e9062e49efa0931",
+        "zip.js": "51c9b88652560a8aec3bf5593ce95ece50ad019b83816a74cc86cc66645a1c2a"
+      },
+      "mode": "cells",
+      "selector": ".xl-grid"
+    },
+    {
+      "name": "sheetjs",
+      "code": "sheetjs",
+      "version": "0.20.3",
+      "assets": {
+        "xlsx/dist/xlsx.full.min.js": "cc015130aa8521e7f088f88898eba949ccdcbfb38df0bd129b44b7273c3a6f41"
+      },
+      "mode": "cells",
+      "selector": "table"
+    },
+    {
+      "name": "vue-office",
+      "code": "vue-office",
+      "version": "1.7.14",
+      "assets": {
+        "vue/dist/vue.global.prod.js": "c2e4b888ecbb12c7b24fd5e8bf65483ceaab73c37b79402f7968023977ed3e81",
+        "vue-demi/lib/index.iife.js": "783e3e694be8ccc60b911b8100696a5b12284b2a64fa67199fabf00fa94a042f",
+        "@vue-office/excel/lib/v3/vue-office-excel.umd.js": "6d324c26903986cc309e771ee0f444f0957e2542ae31fee616491bed35fab2a5",
+        "@vue-office/excel/lib/v3/index.css": "e73feae329a22115cd71b66e581f707508ea97a961d06af1cfda4533ffe262c3"
+      },
+      "mode": "canvas",
+      "selector": "canvas.x-spreadsheet-table"
+    }
+  ]
+}

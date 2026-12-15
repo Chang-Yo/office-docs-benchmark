@@ -1,0 +1,277 @@
+{
+  "samples": [
+    {
+      "id": "BD001",
+      "fmt": "docx",
+      "group": "bad",
+      "source": "controlled",
+      "case": "text",
+      "bytes": 29,
+      "sha256": "65fda89c51ccd67c659a0b95eb6efe6a90cc7b66fd18cfd4fe6e073bdb35919c"
+    },
+    {
+      "id": "BD002",
+      "fmt": "docx",
+      "group": "bad",
+      "source": "controlled",
+      "case": "short",
+      "bytes": 5,
+      "sha256": "b34d77aa19d46051b99dd2dd10d58ff040dc0a77aedd0aafe99b5d8ddaab088c"
+    },
+    {
+      "id": "BD003",
+      "fmt": "docx",
+      "group": "bad",
+      "source": "controlled",
+      "case": "empty-zip",
+      "bytes": 26,
+      "sha256": "fb8349a33ea4196a392a979c58a064a61252ae72c3218cd3eaf29bfdf0d2ad77"
+    },
+    {
+      "id": "BD004",
+      "fmt": "docx",
+      "group": "bad",
+      "source": "controlled",
+      "case": "no-root-rel",
+      "bytes": 11862,
+      "sha256": "4b5f3712c80013d5715d1217ca49e4030f3032b97a692522cf0cced4dbd5072f"
+    },
+    {
+      "id": "BD005",
+      "fmt": "docx",
+      "group": "bad",
+      "source": "controlled",
+      "case": "no-main",
+      "bytes": 10606,
+      "sha256": "901bd5af270dc355107936ee56dc8c8fed1fa41a27c98ed449de695aa37a4112"
+    },
+    {
+      "id": "BD006",
+      "fmt": "docx",
+      "group": "bad",
+      "source": "controlled",
+      "case": "no-types",
+      "bytes": 11642,
+      "sha256": "e434acbdcfd06581dec9b192b23ddf45d8b03a04077150df6570b90d75d92bfb"
+    },
+    {
+      "id": "BD007",
+      "fmt": "docx",
+      "group": "bad",
+      "source": "controlled",
+      "case": "empty-main",
+      "bytes": 10802,
+      "sha256": "f29d93f3326ee09f0dc113ecea3a4e8026a46695eb6307155c52ac91238d3b7d"
+    },
+    {
+      "id": "BD008",
+      "fmt": "docx",
+      "group": "bad",
+      "source": "controlled",
+      "case": "wrong-type",
+      "bytes": 14956,
+      "sha256": "0de71fa45c4202c8ced12b77c8fbb32aa64140440e4e203d2eb5f69f32e3c61a"
+    },
+    {
+      "id": "BD009",
+      "fmt": "docx",
+      "group": "bad",
+      "source": "controlled",
+      "case": "partial-package",
+      "bytes": 37,
+      "sha256": "d3eaccc4c9a4d0136705005d232412e12d68cb149621ac825a18e604f0fb4aea"
+    },
+    {
+      "id": "BD010",
+      "fmt": "docx",
+      "group": "bad",
+      "source": "controlled",
+      "case": "wrong-root",
+      "bytes": 10815,
+      "sha256": "0fc132dabc6e2373f158f6393a4ebef12231d539c4aeecb7bc62ba85061d451c"
+    },
+    {
+      "id": "BP001",
+      "fmt": "pptx",
+      "group": "bad",
+      "source": "controlled",
+      "case": "text",
+      "bytes": 29,
+      "sha256": "f181ec1a1f99083485144e62fa33de3f68d1de1bb621c2d7a1799718ea2e31e1"
+    },
+    {
+      "id": "BP002",
+      "fmt": "pptx",
+      "group": "bad",
+      "source": "controlled",
+      "case": "short",
+      "bytes": 5,
+      "sha256": "72fe2a28469e32845c0e69296a4160156b8459d7def6c72fb30adb8aef327fad"
+    },
+    {
+      "id": "BP003",
+      "fmt": "pptx",
+      "group": "bad",
+      "source": "controlled",
+      "case": "empty-zip",
+      "bytes": 26,
+      "sha256": "816ab251d0bc7a6be95f16912772d8119bc458a8090f21f129330e8c0458e624"
+    },
+    {
+      "id": "BP004",
+      "fmt": "pptx",
+      "group": "bad",
+      "source": "controlled",
+      "case": "no-root-rel",
+      "bytes": 14619,
+      "sha256": "d4fdaf5ba904ef018ebb8360e816dccd2c861fb9091d495b3fbe309be9185994"
+    },
+    {
+      "id": "BP005",
+      "fmt": "pptx",
+      "group": "bad",
+      "source": "controlled",
+      "case": "no-main",
+      "bytes": 14280,
+      "sha256": "dfb7478c3e902dbb6411e2431eb1a5ac65e51ade09e9aa0838bbbbc653049c8d"
+    },
+    {
+      "id": "BP006",
+      "fmt": "pptx",
+      "group": "bad",
+      "source": "controlled",
+      "case": "no-types",
+      "bytes": 14354,
+      "sha256": "a452815309e1508ad4fce63649643427ea4e4c862e33b3da954bf2d7c1b4626d"
+    },
+    {
+      "id": "BP007",
+      "fmt": "pptx",
+      "group": "bad",
+      "source": "controlled",
+      "case": "empty-main",
+      "bytes": 14396,
+      "sha256": "497b8a0504aa419c19572b567d5642a4c5fafe32b61121c51ebf6da09943d14a"
+    },
+    {
+      "id": "BP008",
+      "fmt": "pptx",
+      "group": "bad",
+      "source": "controlled",
+      "case": "wrong-type",
+      "bytes": 7239,
+      "sha256": "fa85d4f68c9382fa92983ee3da00bf22d480d1302db01d6a40a54ff3b4dd04ac"
+    },
+    {
+      "id": "BP009",
+      "fmt": "pptx",
+      "group": "bad",
+      "source": "controlled",
+      "case": "partial-package",
+      "bytes": 38,
+      "sha256": "94107b385b411e63f73c4a9320470bce29f4cccba44f3395bcabfb1a30bdc2d2"
+    },
+    {
+      "id": "BP010",
+      "fmt": "pptx",
+      "group": "bad",
+      "source": "controlled",
+      "case": "wrong-root",
+      "bytes": 14409,
+      "sha256": "8a3f29fb2f2eaab5e36a8c7acfb30fbd60deceb882cd560017ed1722aa686e7f"
+    },
+    {
+      "id": "BX001",
+      "fmt": "xlsx",
+      "group": "bad",
+      "source": "controlled",
+      "case": "text",
+      "bytes": 29,
+      "sha256": "8b1991197f2c31bc67823d2aba38c7f40dc7e9ead2cef3bcd245000ffae01eb8"
+    },
+    {
+      "id": "BX002",
+      "fmt": "xlsx",
+      "group": "bad",
+      "source": "controlled",
+      "case": "short",
+      "bytes": 5,
+      "sha256": "c0c071c727b2a130f2ae94fa7dbaf9e3598dfabf44a7f3a3b54d656b357900a9"
+    },
+    {
+      "id": "BX003",
+      "fmt": "xlsx",
+      "group": "bad",
+      "source": "controlled",
+      "case": "empty-zip",
+      "bytes": 26,
+      "sha256": "c168c5a2fb3891c9628fa8e67ec2b1b7eaabca42c23acd6e302b4d5e14127ea5"
+    },
+    {
+      "id": "BX004",
+      "fmt": "xlsx",
+      "group": "bad",
+      "source": "controlled",
+      "case": "no-root-rel",
+      "bytes": 6908,
+      "sha256": "5c056562ab51941e89071036c551106d148f2f3c6fb0f669e196e65d17d8879e"
+    },
+    {
+      "id": "BX005",
+      "fmt": "xlsx",
+      "group": "bad",
+      "source": "controlled",
+      "case": "no-main",
+      "bytes": 6788,
+      "sha256": "89ff58b3cd980b6a9f737338a340be9f6cd26424477db4e47720a9eb9300e12d"
+    },
+    {
+      "id": "BX006",
+      "fmt": "xlsx",
+      "group": "bad",
+      "source": "controlled",
+      "case": "no-types",
+      "bytes": 6780,
+      "sha256": "9c670e03367cecd6643f2a84176e1091ebb40a5f6ff4e1367f1e61e3992023cc"
+    },
+    {
+      "id": "BX007",
+      "fmt": "xlsx",
+      "group": "bad",
+      "source": "controlled",
+      "case": "empty-main",
+      "bytes": 6894,
+      "sha256": "69b6093cd708b1f3ed07448eea1e6f9cf1a0bce6b25c9e0a62dcb4ee0fcc6c6f"
+    },
+    {
+      "id": "BX008",
+      "fmt": "xlsx",
+      "group": "bad",
+      "source": "controlled",
+      "case": "wrong-type",
+      "bytes": 12190,
+      "sha256": "51caff8626b4b8a8c0aeeed544e29dc9fbf9becfb87ddd596ac78387e8f41b04"
+    },
+    {
+      "id": "BX009",
+      "fmt": "xlsx",
+      "group": "bad",
+      "source": "controlled",
+      "case": "partial-package",
+      "bytes": 39,
+      "sha256": "2c6c94bf450142e5b68f84db77a4bb83e85734254f11ad607557e54b3c991162"
+    },
+    {
+      "id": "BX010",
+      "fmt": "xlsx",
+      "group": "bad",
+      "source": "controlled",
+      "case": "wrong-root",
+      "bytes": 6907,
+      "sha256": "606ffca9a38432ab8720d211c2e216ac2897405207a8a899f2bbb26422332a66"
+    }
+  ],
+  "reserve": [],
+  "excluded": [],
+  "gaps": []
+}

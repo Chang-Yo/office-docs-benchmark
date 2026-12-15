@@ -1,0 +1,765 @@
+{
+  "samples": [
+    {
+      "id": "D01",
+      "sha256": "18a0c974ff8c4506fdb51b6d82a141b4ba2ac03381e814168a7857776b781e1c",
+      "source": "ckan-ca",
+      "bytes": 357686,
+      "url": "https://open.canada.ca/data/dataset/20112847-4d9e-46bc-a571-945350126962/resource/9d0ec81f-839f-4303-bc81-23577cf5fe3a/download/data-quality-framework-hr-and-pay-data-domain.docx",
+      "fmt": "docx",
+      "group": "revisit"
+    },
+    {
+      "id": "D02",
+      "sha256": "19b408f3d60369565845fa006c28d9001f057a500c5670d719f13793e0da926f",
+      "source": "ckan-ca",
+      "bytes": 337787,
+      "url": "https://open.canada.ca/data/dataset/be40ff63-fa60-4aa6-b8f5-e074e87a39a7/resource/171fe2f9-b7b7-488f-92d7-dd5a38a20ca8/download/roles-and-responsibilities-with-respect-to-data-at-the-psc.docx",
+      "fmt": "docx",
+      "group": "revisit"
+    },
+    {
+      "id": "D03",
+      "sha256": "2c8f909dbec2e8eef7c653cac0b39216a0d42420761d9f88abe8528eee2d41e8",
+      "source": "ckan-uk",
+      "bytes": 17265,
+      "url": "https://datamillnorth.org/download/em7rl/cff85dcd-7e5b-49c9-af25-17abec557c44/001%20Careview%20-%20Radek%20Rudnicki.docx",
+      "fmt": "docx",
+      "group": "revisit"
+    },
+    {
+      "id": "D04",
+      "sha256": "3de98d44b9203f0512f76a4fa40c7ae41ef96508f33f79924ac8fca57d3cd3df",
+      "source": "ckan-ca",
+      "bytes": 100111,
+      "url": "https://open.canada.ca/data/dataset/4a89da75-ebd6-4c17-b993-46891b256b8a/resource/35a814d0-a9e3-4cdb-b1aa-56c6fc2f19b1/download/ogip-parole-board-of-canada-2015.docx",
+      "fmt": "docx",
+      "group": "revisit"
+    },
+    {
+      "id": "DR5",
+      "sha256": "552ab2726467331868a6a16cf0072e67a645c79dc3a1a245dd79895ea2ee94e5",
+      "source": "datagov-us",
+      "bytes": 490417,
+      "url": "https://www.pmel.noaa.gov/foci/operations/2018/Cruise%20Report%20AQ2018-01.docx",
+      "fmt": "docx",
+      "group": "holdout"
+    },
+    {
+      "id": "DR6",
+      "sha256": "55c9fd2222346dc35305f0fb500c99a84d971d0d6499220dbcb765538ed69cba",
+      "source": "datagov-us",
+      "bytes": 51631,
+      "url": "https://pasteur.epa.gov/uploads/10.23719/d-7tcd/STATables%2023jun26.docx",
+      "fmt": "docx",
+      "group": "holdout"
+    },
+    {
+      "id": "DR7",
+      "sha256": "560f3d8be0739d2c2b8484232d5151df9c5b9d1ee1ff3b9a1745506d729c481e",
+      "source": "ckan-uk",
+      "bytes": 30626,
+      "url": "https://datamillnorth.org/download/2rxd4/pgh/trade-union-facility-time-2023-24-TUR.docx",
+      "fmt": "docx",
+      "group": "holdout"
+    },
+    {
+      "id": "P01",
+      "sha256": "13800cf49e5471210187083708d9debf6471c1eff855618a650026d901a73aa2",
+      "source": "ckan-ca",
+      "bytes": 191801,
+      "url": "https://open.canada.ca/data/dataset/6dfeefcc-5a98-4d56-9380-5a102ed6ed41/resource/5a428629-01ca-4853-a2f1-a978fec91a61/download/accessible-orientation-for-dms-deck.pptx",
+      "fmt": "pptx",
+      "group": "revisit"
+    },
+    {
+      "id": "P02",
+      "sha256": "1f1192e07415540cdd422d8cb1c0e4fd851af43cb5c63341e867cb7188dda596",
+      "source": "ckan-uk",
+      "bytes": 158927,
+      "url": "https://www.gov.uk/government/uploads/system/uploads/attachment_data/file/190924/ecgd-structure-chart-september-2012.pptx",
+      "fmt": "pptx",
+      "group": "revisit"
+    },
+    {
+      "id": "P03",
+      "sha256": "3d7fe2ba9a773ff58fdc11e629b2c0e81c26e91503ccd490ec57fe007274dea4",
+      "source": "ckan-uk",
+      "bytes": 122080,
+      "url": "https://data.london.gov.uk/download/2jy70/eadd54ef-81ef-452b-8403-482cebea05d1/mastercard_september_2022.pptx",
+      "fmt": "pptx",
+      "group": "revisit"
+    },
+    {
+      "id": "P04",
+      "sha256": "69d39cf6480c543e63acdec83a06daba4eebd667ccbcf39c01fdc2b2ca5f5997",
+      "source": "ckan-ca",
+      "bytes": 241597,
+      "url": "https://open.canada.ca/data/dataset/e191b1a8-b34a-479f-b85f-496712691c9e/resource/418a4668-41de-4668-880f-993e33e72250/download/hierarchy-of-movement-final.pptx",
+      "fmt": "pptx",
+      "group": "revisit"
+    },
+    {
+      "id": "PR1",
+      "sha256": "73f9f836222ec62f33fabcabafb47e1922b5e4fb5a29ab5ce679b1cd5c319d4a",
+      "source": "ckan-uk",
+      "bytes": 138322,
+      "url": "https://data.london.gov.uk/download/2ryyd/585a8774-e251-498e-a573-28c34e6afe7b/London%20Tourism%20Spend%20Forecast%202020.pptx",
+      "fmt": "pptx",
+      "group": "holdout"
+    },
+    {
+      "id": "PR3",
+      "sha256": "8af545b5869cbdfbcc6ab6e281463e65bce452434c0c55e498efaa759e8a12ad",
+      "source": "ckan-uk",
+      "bytes": 104547,
+      "url": "https://www.gov.uk/government/uploads/system/uploads/attachment_data/file/190936/ECGD_Structure_Chart_March_2011.pptx",
+      "fmt": "pptx",
+      "group": "holdout"
+    },
+    {
+      "id": "PR4",
+      "sha256": "c52496f467a035e0977765917bda97c503d2ff13b16dbc0ed12626281d555f2b",
+      "source": "ckan-uk",
+      "bytes": 151674,
+      "url": "https://www.gov.uk/government/uploads/system/uploads/attachment_data/file/190928/ecgd-structure-chart-march-2012.pptx",
+      "fmt": "pptx",
+      "group": "holdout"
+    },
+    {
+      "id": "X01",
+      "sha256": "11c0738c228f8f3e9ef935b4c261f8535576780f66ed01ff55c8c752d04e3013",
+      "source": "ckan-uk",
+      "bytes": 26687,
+      "url": "https://open-geography-portalx-ons.hub.arcgis.com/api/download/v1/items/85fc4ab98b7b487b9489e27701f2bcc0/excel?layers=0",
+      "fmt": "xlsx",
+      "group": "revisit"
+    },
+    {
+      "id": "X02",
+      "sha256": "150c3a5cb35522f397f422d69467dc0c026511d4dc0b250e158d6722aee1b8a5",
+      "source": "ckan-hk",
+      "bytes": 24781,
+      "url": "https://www.edb.gov.hk/attachment/datagovhk/Number_of_cross_boundary_students_land_en.xlsx",
+      "fmt": "xlsx",
+      "group": "revisit"
+    },
+    {
+      "id": "X03",
+      "sha256": "1b2f75d3e26420aea3dc44db1c1427e81a9db1ce293c58f06a6620f2153b08ca",
+      "source": "ckan-hk",
+      "bytes": 24562,
+      "url": "https://www.edb.gov.hk/attachment/datagovhk/Number_of_cross_boundary_students_land_sc.xlsx",
+      "fmt": "xlsx",
+      "group": "revisit"
+    },
+    {
+      "id": "X04",
+      "sha256": "2009e065f3409f66df5105ed87b58824b2a864d51c2d4822d34c96f57f0c5ef6",
+      "source": "datagov-us",
+      "bytes": 127478,
+      "url": "https://pasteur.epa.gov/uploads/10.23719/d-3nr7/Figure2.xlsx",
+      "fmt": "xlsx",
+      "group": "revisit"
+    },
+    {
+      "id": "XR1",
+      "sha256": "20212875bfedeeedffdc204d23b0e3700d860f7e3f230e5d167cc295ea416943",
+      "source": "ckan-hk",
+      "bytes": 14542,
+      "url": "https://www.td.gov.hk/filemanager/sc/content_4951/opendata/key_sc.xlsx",
+      "fmt": "xlsx",
+      "group": "holdout"
+    },
+    {
+      "id": "XR2",
+      "sha256": "2294c8ca1f2ba2d4da9baeb361718bbeaf41c99939b652fd54e145b6139355d7",
+      "source": "ckan-ca",
+      "bytes": 19776,
+      "url": "https://catalogue.data.gov.bc.ca/dataset/c8bef65f-8820-4cff-ab1d-157cd273a768/resource/93d1f262-6f46-47db-a2b7-c25ca28426d2/download/bcfin201213q2table1.4201213changesdebt.xlsx",
+      "fmt": "xlsx",
+      "group": "holdout"
+    },
+    {
+      "id": "XR3",
+      "sha256": "22dedf29dcaf0d1e3c343b008f2ad21bd29fd68f3a8f9e4d05184a485080df0b",
+      "source": "ckan-hk",
+      "bytes": 22086,
+      "url": "https://www.td.gov.hk/datagovhk_td/metered-parking-spaces/resources/en/hki_parking_spaces_eng.xlsx",
+      "fmt": "xlsx",
+      "group": "holdout"
+    }
+  ],
+  "excluded": [
+    {
+      "id": "DR1",
+      "fmt": "docx",
+      "sha256": "05edbc48d5ce672d2f216535428e552348f6ddb1bc4dfb3f590dac479c859c4b",
+      "source": "datagov-us",
+      "reason": "rc1-excluded"
+    },
+    {
+      "id": "DR2",
+      "fmt": "docx",
+      "sha256": "2047e8fcf8f91bce01a76b6d1ac564db094e510474f5a99f57fc2fdf5171e9b1",
+      "source": "datagov-us",
+      "reason": "rc1-excluded"
+    },
+    {
+      "id": "DR3",
+      "fmt": "docx",
+      "sha256": "4af8e3e7836b226d2d61dafc99039552645e2bb7d694e910923ed8d5760d77f3",
+      "source": "datagov-us",
+      "reason": "fetch failed"
+    },
+    {
+      "id": "DR4",
+      "fmt": "docx",
+      "sha256": "4db0dcc3071bdb2764b43aaf0adef8ad512a4f3e1f7f1ae4dbc748bd363d9bc1",
+      "source": "ckan-au",
+      "reason": "input-error"
+    },
+    {
+      "id": "PR2",
+      "fmt": "pptx",
+      "sha256": "7c1c5cb4fc5c748227f1b8f49c935b289009ae4e3503339eb7dcc8dfe2d67a7e",
+      "source": "datagov-us",
+      "reason": "http-403"
+    }
+  ],
+  "reserve": [
+    {
+      "id": "DR8",
+      "fmt": "docx",
+      "sha256": "6014a358ee7714c405c96e4766eaba56480578ba713cccdca4845265db2916cd",
+      "source": "datagov-us",
+      "reason": "quota"
+    },
+    {
+      "id": "DR9",
+      "fmt": "docx",
+      "sha256": "74ff1a178d37c951a7aa7516c01df0943467bc134767fe6e73ba58a20f5d4bdb",
+      "source": "datagov-us",
+      "reason": "quota"
+    },
+    {
+      "id": "DR10",
+      "fmt": "docx",
+      "sha256": "7862fcb7d90d4cb22ba75d687aa9764b2fd12da207bd824bc3e5da14d608d077",
+      "source": "ckan-ca",
+      "reason": "quota"
+    },
+    {
+      "id": "DR11",
+      "fmt": "docx",
+      "sha256": "833aa45db3d4f4fb3a78e7aa845b8432cd9fc08841b8ab5c6866fa7af2366c5a",
+      "source": "ckan-ca",
+      "reason": "quota"
+    },
+    {
+      "id": "DR12",
+      "fmt": "docx",
+      "sha256": "85f3b53b28bcd65646d81bcda9d3df2672d63271bdded762bfa18bec74897319",
+      "source": "ckan-au",
+      "reason": "quota"
+    },
+    {
+      "id": "DR13",
+      "fmt": "docx",
+      "sha256": "9468c0d92ec170d9971eaacaaafa531c8bb86492e4a4199585fd222675b894a8",
+      "source": "datagov-us",
+      "reason": "quota"
+    },
+    {
+      "id": "DR14",
+      "fmt": "docx",
+      "sha256": "9b7b695e1b603da0f65c7f371eabd896b6ae9377123e467b416d1fd8267781a1",
+      "source": "ckan-ca",
+      "reason": "quota"
+    },
+    {
+      "id": "DR15",
+      "fmt": "docx",
+      "sha256": "9f2e730873396bda46232928ee8133ffb7dab9063a5e401f783606d34abbf1d6",
+      "source": "ckan-uk",
+      "reason": "quota"
+    },
+    {
+      "id": "DR16",
+      "fmt": "docx",
+      "sha256": "a7c7d48adbe9c2f2ae331f80bc5224f1db86c45ea2e08f0f634d89e2d3b41041",
+      "source": "ckan-ca",
+      "reason": "quota"
+    },
+    {
+      "id": "DR17",
+      "fmt": "docx",
+      "sha256": "c5ee9263124f74c99703b6d4678f4b11b776f54825be365f432ae202eeda0060",
+      "source": "ckan-uk",
+      "reason": "quota"
+    },
+    {
+      "id": "DR18",
+      "fmt": "docx",
+      "sha256": "c5fd39f364e00457323bfa8c0fb091b78a4bfe7ca2116037fcde90e22412314b",
+      "source": "ckan-uk",
+      "reason": "quota"
+    },
+    {
+      "id": "DR19",
+      "fmt": "docx",
+      "sha256": "e2ff9a69e04a354cbc0f8f5fa557f2e51476f243d3ca3215e9dbfdb966c8295a",
+      "source": "ckan-uk",
+      "reason": "quota"
+    },
+    {
+      "id": "DR20",
+      "fmt": "docx",
+      "sha256": "e36ed7ec1c05621015a669073098ce1f8bb83b11bdc806a9cb6fbf05e0582837",
+      "source": "datagov-us",
+      "reason": "quota"
+    },
+    {
+      "id": "DR21",
+      "fmt": "docx",
+      "sha256": "ee61a68bebfed5b5aaf7749ab8e8436585bce1fe3213ecbc44b8cc85058a5148",
+      "source": "ckan-uk",
+      "reason": "quota"
+    },
+    {
+      "id": "DR22",
+      "fmt": "docx",
+      "sha256": "f1216cd9c1fe18399d4f8364b74fff5e7cca6226e6ebb5fd995d3a38038d86e4",
+      "source": "ckan-uk",
+      "reason": "quota"
+    },
+    {
+      "id": "DR23",
+      "fmt": "docx",
+      "sha256": "f38d882093eeaaa51d2d32e1dcf66b55b5665325e68b77c8e63239bb03910475",
+      "source": "ckan-au",
+      "reason": "quota"
+    },
+    {
+      "id": "DR24",
+      "fmt": "docx",
+      "sha256": "fb325b05c223bde9c7b7972a430363861a5bf80cff8e03b54fff81285820720e",
+      "source": "datagov-us",
+      "reason": "quota"
+    },
+    {
+      "id": "DR25",
+      "fmt": "docx",
+      "sha256": "fb9037290e0e41150d9fff7c55fb4e10109c0ba52e914f200e8e85547004cbc7",
+      "source": "datagov-us",
+      "reason": "quota"
+    },
+    {
+      "id": "XR4",
+      "fmt": "xlsx",
+      "sha256": "29131d203b3cb0f61e68cd19ea89828a3cc1c692f59fd7d22f6d1a62cddf4620",
+      "source": "ckan-ca",
+      "reason": "quota"
+    },
+    {
+      "id": "XR5",
+      "fmt": "xlsx",
+      "sha256": "2f894e17756ce7bdfa994eeba65b17a10fefba8537585bfcaf38bd2714b514d7",
+      "source": "ckan-hk",
+      "reason": "quota"
+    },
+    {
+      "id": "XR6",
+      "fmt": "xlsx",
+      "sha256": "2fc668a525544f6e4515ba5c9ee07a64d4d83a0294706b0d05cdc959851ec5cf",
+      "source": "datagov-us",
+      "reason": "quota"
+    },
+    {
+      "id": "XR7",
+      "fmt": "xlsx",
+      "sha256": "352b15ee680836cf7c52025c9a8fa4b43cedef6ca60fc7bfa2dfd2200696bf66",
+      "source": "ckan-hk",
+      "reason": "quota"
+    },
+    {
+      "id": "XR8",
+      "fmt": "xlsx",
+      "sha256": "3c639bae114cfee292d936b15e79596ae19af8442e12ef4fcf34266af06a61c0",
+      "source": "ckan-ca",
+      "reason": "quota"
+    },
+    {
+      "id": "XR9",
+      "fmt": "xlsx",
+      "sha256": "3e566f8e665c782b092f40a3cbcd7dbab3ab903e1ba705e9ddca983c1870a77a",
+      "source": "ckan-au",
+      "reason": "quota"
+    },
+    {
+      "id": "XR10",
+      "fmt": "xlsx",
+      "sha256": "436e46798449a16c53a175e9cb81505c3acae62aace8195efebb86d362b7d75c",
+      "source": "ckan-hk",
+      "reason": "quota"
+    },
+    {
+      "id": "XR11",
+      "fmt": "xlsx",
+      "sha256": "45d5c9c65af9d1df4dc630a3db1d8ba92836062ea9da3fac9b26dcbb57c7423d",
+      "source": "datagov-us",
+      "reason": "quota"
+    },
+    {
+      "id": "XR12",
+      "fmt": "xlsx",
+      "sha256": "4671b0021a49e9bc027376faea08bab4378e878749960f68d7d506c167abf6f7",
+      "source": "ckan-hk",
+      "reason": "quota"
+    },
+    {
+      "id": "XR13",
+      "fmt": "xlsx",
+      "sha256": "52145f7bd35c082c65865392df83bdf137140af30fe286ab75a834ac186e9751",
+      "source": "datagov-us",
+      "reason": "quota"
+    },
+    {
+      "id": "XR14",
+      "fmt": "xlsx",
+      "sha256": "52c864c986fbc2a01892390d4bfc28e880f8c682245de386855bb394ff6855d3",
+      "source": "ckan-au",
+      "reason": "quota"
+    },
+    {
+      "id": "XR15",
+      "fmt": "xlsx",
+      "sha256": "52cc24de7f7a42afcd499b7e4cb998c8942e1cc2d459196372b00aeedc17e500",
+      "source": "ckan-hk",
+      "reason": "quota"
+    },
+    {
+      "id": "XR16",
+      "fmt": "xlsx",
+      "sha256": "5ca3bfbb0324f4c808b66b7a7659410eb0c9cda89cd95e22c862d2fffbeaf02e",
+      "source": "ckan-hk",
+      "reason": "quota"
+    },
+    {
+      "id": "XR17",
+      "fmt": "xlsx",
+      "sha256": "5d93e11fa6dac243ffd15d80e0395eb50613f41c7ffe4482c7f485ac62434684",
+      "source": "ckan-hk",
+      "reason": "quota"
+    },
+    {
+      "id": "XR18",
+      "fmt": "xlsx",
+      "sha256": "5f808f74e99e02dc0f777ff128d5cdac277bc1f4cc58bdba4788204cd199125b",
+      "source": "ckan-hk",
+      "reason": "quota"
+    },
+    {
+      "id": "XR19",
+      "fmt": "xlsx",
+      "sha256": "6684e4d04e61cf3dacfc02762f2d689b9e6caa53e9b5de5f3414c2e7e9f777fb",
+      "source": "ckan-hk",
+      "reason": "quota"
+    },
+    {
+      "id": "XR20",
+      "fmt": "xlsx",
+      "sha256": "6952ca187f0259d67a029e8ec823dbbbaaf188c58c89d35272ed487c363ced86",
+      "source": "ckan-hk",
+      "reason": "quota"
+    },
+    {
+      "id": "XR21",
+      "fmt": "xlsx",
+      "sha256": "6b34ce8e682ed60a818bda375afb53ed13ea70519c79a03f32f6ef6b260608a4",
+      "source": "ckan-au",
+      "reason": "quota"
+    },
+    {
+      "id": "XR22",
+      "fmt": "xlsx",
+      "sha256": "6f3fdeb2d3f2ffd40ebb9e57d5bd8d9e01a3291abbbbe0110f180cc2301d0af2",
+      "source": "datagov-us",
+      "reason": "quota"
+    },
+    {
+      "id": "XR23",
+      "fmt": "xlsx",
+      "sha256": "7697925a61bc43fdf1139adc0d390da8a6ab5e77762170be9412abc52a59c8ec",
+      "source": "ckan-hk",
+      "reason": "quota"
+    },
+    {
+      "id": "XR24",
+      "fmt": "xlsx",
+      "sha256": "79e65bf68e3a4bd9780e4d25d2dc6a001ff4906035b5dd58aee66d87ec217d75",
+      "source": "ckan-hk",
+      "reason": "quota"
+    },
+    {
+      "id": "XR25",
+      "fmt": "xlsx",
+      "sha256": "7d075632a61a958b79bafc204deeac15e3e62d28dd791615351b405e35120c0d",
+      "source": "datagov-us",
+      "reason": "quota"
+    },
+    {
+      "id": "XR26",
+      "fmt": "xlsx",
+      "sha256": "7fca8c9324e61adba6207ab0b99decf3b258653b04e2bf5deba27127da10b1bc",
+      "source": "ckan-au",
+      "reason": "quota"
+    },
+    {
+      "id": "XR27",
+      "fmt": "xlsx",
+      "sha256": "82fdddfdd820559ef91df0483754ed3ef029a797ec0e0e17e572f11c463224d9",
+      "source": "ckan-hk",
+      "reason": "quota"
+    },
+    {
+      "id": "XR28",
+      "fmt": "xlsx",
+      "sha256": "83c510a65ccee48aa9c8ec85f95e569270c2daf07333f0df01595af77cd1dfd1",
+      "source": "ckan-hk",
+      "reason": "quota"
+    },
+    {
+      "id": "XR29",
+      "fmt": "xlsx",
+      "sha256": "8a2a9c78cf2a7382183ea11770b4c8ab0e2428275560a993d8b81dc6263091b1",
+      "source": "ckan-hk",
+      "reason": "quota"
+    },
+    {
+      "id": "XR30",
+      "fmt": "xlsx",
+      "sha256": "8aca59332c0599c126762d2f0a49728dafeabed93b26b79b9fd8b2bc2e199291",
+      "source": "ckan-hk",
+      "reason": "quota"
+    },
+    {
+      "id": "XR31",
+      "fmt": "xlsx",
+      "sha256": "8ae46e825b8454ff8be984767d1ecbac0c240b988922325d99910e070ad6285e",
+      "source": "ckan-hk",
+      "reason": "quota"
+    },
+    {
+      "id": "XR32",
+      "fmt": "xlsx",
+      "sha256": "901aa1431e9db38a82c5fdac34a1a73fff515d06c763d38959699af0fc118931",
+      "source": "ckan-ca",
+      "reason": "quota"
+    },
+    {
+      "id": "XR33",
+      "fmt": "xlsx",
+      "sha256": "99016ab6aa16dfae74dbe86084f7a55e2f83088d2677340f68a02d1b435ed6fc",
+      "source": "ckan-hk",
+      "reason": "quota"
+    },
+    {
+      "id": "XR34",
+      "fmt": "xlsx",
+      "sha256": "a1b1d4f13bc5ad178f37d65d078bbb72d51c16a4393ec6982505ccc5bc850028",
+      "source": "ckan-hk",
+      "reason": "quota"
+    },
+    {
+      "id": "XR35",
+      "fmt": "xlsx",
+      "sha256": "a4a3b0fb1033bf272a22a070bbdb5d16a33a4fe87331ae5119a5d9021695166b",
+      "source": "ckan-hk",
+      "reason": "quota"
+    },
+    {
+      "id": "XR36",
+      "fmt": "xlsx",
+      "sha256": "a4accbc32c1cb39c46c0ccbcb45708e4ffe7865cfbde76f9a10f2d846b12abcd",
+      "source": "datagov-us",
+      "reason": "quota"
+    },
+    {
+      "id": "XR37",
+      "fmt": "xlsx",
+      "sha256": "a5eac4051ac5e6f58947032a3bbe0e0946f91bd150bc0f9262f92d5211b8c3d9",
+      "source": "ckan-au",
+      "reason": "quota"
+    },
+    {
+      "id": "XR38",
+      "fmt": "xlsx",
+      "sha256": "aa58854a56ca983abdc845bbd621c63cd8386850b8cc5732ae2e2a4d1ce8036f",
+      "source": "ckan-hk",
+      "reason": "quota"
+    },
+    {
+      "id": "XR39",
+      "fmt": "xlsx",
+      "sha256": "b00a4f0e333012ac2fbdcac3a8bb50fa5677caf9a7befaf874d8ee2af794144c",
+      "source": "ckan-ca",
+      "reason": "quota"
+    },
+    {
+      "id": "XR40",
+      "fmt": "xlsx",
+      "sha256": "b41894d320ec379c7948e6c5936cea9d5ed1978471cddc897dce3d50d058e22d",
+      "source": "ckan-au",
+      "reason": "quota"
+    },
+    {
+      "id": "XR41",
+      "fmt": "xlsx",
+      "sha256": "b49ff62ee33b490e2c7c55ee20fc4e71ea92d44ba282a505419f5dff870eb0dd",
+      "source": "ckan-hk",
+      "reason": "quota"
+    },
+    {
+      "id": "XR42",
+      "fmt": "xlsx",
+      "sha256": "b8274647109e4dda3a7ae14bfd381d2faffa7f5c1fa49a7633fd7d058596e336",
+      "source": "ckan-hk",
+      "reason": "quota"
+    },
+    {
+      "id": "XR43",
+      "fmt": "xlsx",
+      "sha256": "c3ac0c744422d2d774b18acc0be9cb432dec4d563ebe5356360612ae5d475c77",
+      "source": "ckan-hk",
+      "reason": "quota"
+    },
+    {
+      "id": "XR44",
+      "fmt": "xlsx",
+      "sha256": "c6e008e5972e30ee64ea19c9cca0e91e1f0608e561a958ef1ce6a57e8364daaf",
+      "source": "ckan-uk",
+      "reason": "quota"
+    },
+    {
+      "id": "XR45",
+      "fmt": "xlsx",
+      "sha256": "c8f909ce291c02b50c4487ef273c91c897cc4250a8f201aec80ad37595caed2c",
+      "source": "ckan-hk",
+      "reason": "quota"
+    },
+    {
+      "id": "XR46",
+      "fmt": "xlsx",
+      "sha256": "ca91342b7d522336e19fd35eca244b37ac798f36f71971a6e55e43a02c23c3c2",
+      "source": "datagov-us",
+      "reason": "quota"
+    },
+    {
+      "id": "XR47",
+      "fmt": "xlsx",
+      "sha256": "d1c45280ae2068abbe051b6ae19d166799289ff6a6272ac872579beb8e1bc43c",
+      "source": "ckan-hk",
+      "reason": "quota"
+    },
+    {
+      "id": "XR48",
+      "fmt": "xlsx",
+      "sha256": "d2f7dd9a4e9e2c23855d1f328fde8d93241ab03c6391d83933f2ae2b4e5d2a07",
+      "source": "datagov-us",
+      "reason": "quota"
+    },
+    {
+      "id": "XR49",
+      "fmt": "xlsx",
+      "sha256": "d941a988ea536b9dcb82b74a8b3cb982c63473909ac1b6c584e4d32fb8fa727f",
+      "source": "ckan-hk",
+      "reason": "quota"
+    },
+    {
+      "id": "XR50",
+      "fmt": "xlsx",
+      "sha256": "db157912aa8595b1446ce27600d0c497e4d5adf8a8ff5c48c22d31a4906af82b",
+      "source": "ckan-ca",
+      "reason": "quota"
+    },
+    {
+      "id": "XR51",
+      "fmt": "xlsx",
+      "sha256": "e45f057db652666d443320fa63e42616435a802e4a44a099b829750535b25691",
+      "source": "ckan-hk",
+      "reason": "quota"
+    },
+    {
+      "id": "XR52",
+      "fmt": "xlsx",
+      "sha256": "e964b98e433be0d19e04d5e996c4aae9542abc06ab03e319531d29b928caae0e",
+      "source": "ckan-hk",
+      "reason": "quota"
+    },
+    {
+      "id": "XR53",
+      "fmt": "xlsx",
+      "sha256": "ea692743b6913615e0961c8c59a239df6315cc33c32be7356a4934f96bd1fca3",
+      "source": "datagov-us",
+      "reason": "quota"
+    },
+    {
+      "id": "XR54",
+      "fmt": "xlsx",
+      "sha256": "f1387cc65fa0fe9062a7972822bbfc9ed21d06b41b9de988993f122f16d9569a",
+      "source": "datagov-us",
+      "reason": "quota"
+    },
+    {
+      "id": "XR55",
+      "fmt": "xlsx",
+      "sha256": "f1aab27aeaf454a8bd49a7652abd21986193ad42a888f2007fffc9f478e48249",
+      "source": "ckan-hk",
+      "reason": "quota"
+    },
+    {
+      "id": "XR56",
+      "fmt": "xlsx",
+      "sha256": "f60c2ed1a17703dddcefbdc066b5733a825a1312e83b6824422d65b3d2632cbf",
+      "source": "ckan-hk",
+      "reason": "quota"
+    },
+    {
+      "id": "XR57",
+      "fmt": "xlsx",
+      "sha256": "f69faeb5c3383c92e60e6a785014a8d11e8b2e9cb2ed96924c28f2fa42654880",
+      "source": "datagov-us",
+      "reason": "quota"
+    },
+    {
+      "id": "XR58",
+      "fmt": "xlsx",
+      "sha256": "f94002ab6c47c110b0d874a273ddacfaaa851fb058269d21237dcda3a72f89b2",
+      "source": "ckan-au",
+      "reason": "quota"
+    },
+    {
+      "id": "XR59",
+      "fmt": "xlsx",
+      "sha256": "fa2761cc148ea2da83d134eca5f6d85efc63b64e32b247e51e9b1a8459f8d7b0",
+      "source": "ckan-hk",
+      "reason": "quota"
+    },
+    {
+      "id": "XR60",
+      "fmt": "xlsx",
+      "sha256": "fc4f5a1a4ef239adbe97995d98dbe4b72b8606ee1b2568090b9580cabab98e66",
+      "source": "ckan-hk",
+      "reason": "quota"
+    },
+    {
+      "id": "XR61",
+      "fmt": "xlsx",
+      "sha256": "fe36dc194be379eb2bfd36118fa8a05ee17d160584ffa141e034816cb94dcc15",
+      "source": "datagov-us",
+      "reason": "quota"
+    }
+  ],
+  "gaps": []
+}
