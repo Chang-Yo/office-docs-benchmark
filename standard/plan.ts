@@ -1,6 +1,6 @@
 import { strict as assert } from "node:assert";
 import { cpus, release, totalmem, arch, platform } from "node:os";
-import { existsSync, readFileSync, readdirSync, statSync, mkdirSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import type { Browser } from "playwright-core";
 import type { Format } from "../harness/shared.ts";
@@ -11,6 +11,8 @@ import {
   read,
   checked,
   digest,
+  hashes,
+  list,
   jsonHash,
   loadSelection,
   root,
@@ -21,8 +23,9 @@ import {
   log,
   reason,
 } from "./input.ts";
-import { type Profile, type Declaration, type Trace, declare, pageFor } from "./browser.ts";
+import { type Profile, type Declaration, type Trace, declare, pageFor, browserBuild } from "./browser.ts";
 import { generate } from "./cases.ts";
+import { checkPython, obtainNotices, prepareExport } from "./field.ts";
 import type { description, calibration, grade, DualCheck } from "./truth.ts";
 import type { Quality } from "./scores.ts";
 
@@ -30,6 +33,8 @@ export const suites = [
   "core",
   "fixtures",
   "online",
+  "landing",
+  "field",
   "archive",
   "stability",
   "generated",
@@ -73,6 +78,10 @@ export const sampleSet = (suite: Suite, fmt?: Format, ids?: string[]) => {
 export async function prepare(samples: Sample[], cache: string) {
   mkdirSync(cache, { recursive: true });
   const ledger = join(cache, "acquisition-" + Date.now() + ".jsonl");
+  if (samples.some((s) => s.group === "field")) {
+    if (samples.some((s) => s.officeExport?.type === "pdf")) checkPython();
+    await obtainNotices(cache, ledger, [...new Set(samples.map((s) => s.fmt))]);
+  }
   let index = 0,
     failed = 0;
   const worker = async () => {
@@ -88,6 +97,7 @@ export async function prepare(samples: Sample[], cache: string) {
         } else await fetchOne(s, cache, ledger);
         const b = checked(file, s);
         if (s.group !== "bad") await inspect(b, s.fmt, true);
+        if (s.group === "field") await prepareExport(s, b, cache, ledger);
       } catch (e) {
         failed++;
         log(ledger, { time: new Date().toISOString(), id: s.id, failed: reason(e) });
@@ -100,14 +110,7 @@ export async function prepare(samples: Sample[], cache: string) {
   console.log(samples.length - failed, "verified,", failed, "gaps");
   assert.equal(failed, 0, "missing or altered input. Inspect the acquisition log. No substitutions.");
 }
-const list = (dir: string) =>
-  readdirSync(dir, { recursive: true, encoding: "utf8" })
-    .filter((f) => statSync(join(dir, f)).isFile())
-    .map((f) => f.replaceAll("\\", "/"))
-    .sort();
-export const hashes = (dir: string, files: string[]) =>
-  Object.fromEntries([...files].sort().map((k) => [k, digest(readFileSync(join(dir, k)))]));
-export const folderHash = (dir: string) => jsonHash(hashes(dir, list(dir)));
+export { hashes, folderHash } from "./input.ts";
 export function components() {
   const files = [
     "LEVELS.md",
@@ -117,6 +120,21 @@ export function components() {
     "harness/shared.ts",
     "harness/png.ts",
     "harness/ooxml.ts",
+    "harness/py/pdf_chars.py",
+    "harness/py/pdf_images.py",
+    "harness/py/pdf_raster.py",
+    "harness/py/selftest_pdf.py",
+    "validation/FIELD-SELECTION.md",
+    "validation/LANDING-SELECTION.md",
+    "validation/observations.ts",
+    "validation/exports.ts",
+    "validation/audit.ts",
+    "validation/reconcile.ts",
+    "validation/study.ts",
+    "validation/history.ts",
+    "validation/overview.ts",
+    "validation/statistics.ts",
+    "validation/tsconfig.json",
     ...list(here)
       .filter((k) => k !== "freeze.json")
       .map((k) => "standard/" + k),
@@ -170,6 +188,7 @@ export const environment = async (browser: Browser) => {
       logical: cpus().length,
       memoryGiB: Math.round(totalmem() / 2 ** 30),
       browser: browser.version(),
+      browserKit: browserBuild(),
       ...runtime,
     };
   } finally {
@@ -209,6 +228,7 @@ export type Plan = {
   libraries: ReturnType<typeof roster>;
   host: Machine;
   privateReference?: string;
+  publicReference?: string;
 };
 export type ReferenceLog = {
   id: string;

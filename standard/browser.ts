@@ -2,10 +2,10 @@
 /// <reference lib="dom.iterable" />
 import { strict as assert } from "node:assert";
 import { readFileSync, readdirSync } from "node:fs";
-import { join } from "node:path";
+import { join, isAbsolute, basename, dirname } from "node:path";
 import { stripTypeScriptTypes } from "node:module";
 import { chromium, type Page, type Browser } from "playwright-core";
-import { digest as hash, root, read } from "./input.ts";
+import { digest as hash, root, read, folderHash } from "./input.ts";
 import type { Format, ContentRule, Token, ImageRect, CellInfo, PageRect } from "../harness/shared.ts";
 import type * as Extract from "./extract.ts";
 export type Declaration = {
@@ -110,13 +110,37 @@ export function declare(fmt: Format, options: string[], lite?: string) {
     return { name: code, code, version, assets, mode, selector: selectors[code] };
   });
 }
-export const launch = () =>
-  chromium.launch({
+export const officialBrowser = "159.0.8154.59";
+export const kitHash = "b4499afb0be8a69316288d176134f71b80c2184a08099d2dd41d8adb65108dae";
+let verifiedRoot: string | undefined;
+export function browserBuild(refresh = false) {
+  const path = process.env.ODB_CHROME;
+  if (!path) return null;
+  assert(
+    isAbsolute(path) && basename(path) === "chrome.exe",
+    "set ODB_CHROME to the pinned Chrome for Testing executable",
+  );
+  const dir = dirname(path);
+  if (refresh || verifiedRoot !== dir) {
+    assert.equal(
+      folderHash(dir),
+      kitHash,
+      "Chrome for Testing tree does not match the official pinned version",
+    );
+    verifiedRoot = dir;
+  }
+  return kitHash;
+}
+export function launch() {
+  const pinned = browserBuild();
+  return chromium.launch({
     channel: "chrome",
+    ...(pinned ? { executablePath: process.env.ODB_CHROME } : {}),
     headless: true,
     chromiumSandbox: true,
     args: ["--disable-background-networking", "--host-resolver-rules=MAP * ~NOTFOUND"],
   });
+}
 
 const origin = "https://odb.invalid/";
 const fileCache = new Map<string, Buffer>();

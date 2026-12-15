@@ -1,7 +1,15 @@
 import { strict as assert } from "node:assert";
 import { createHash } from "node:crypto";
-import { existsSync, readFileSync, writeFileSync, appendFileSync, mkdirSync } from "node:fs";
-import { join, posix } from "node:path";
+import {
+  existsSync,
+  readFileSync,
+  writeFileSync,
+  appendFileSync,
+  mkdirSync,
+  readdirSync,
+  statSync,
+} from "node:fs";
+import { join, posix, dirname } from "node:path";
 import { crc32 } from "node:zlib";
 import sax from "sax";
 import yauzl, { type Entry } from "yauzl";
@@ -11,13 +19,31 @@ export const root = join(import.meta.dirname, "..");
 export const here = import.meta.dirname;
 export const digest = (bytes: Buffer | string) => createHash("sha256").update(bytes).digest("hex");
 export const jsonHash = (data: unknown) => digest(JSON.stringify(data));
+export const list = (dir: string) =>
+  readdirSync(dir, { recursive: true, encoding: "utf8" })
+    .filter((f) => statSync(join(dir, f)).isFile())
+    .map((f) => f.replaceAll("\\", "/"))
+    .sort();
+export const hashes = (dir: string, files: string[]) =>
+  Object.fromEntries([...files].sort().map((k) => [k, digest(readFileSync(join(dir, k)))]));
+export const folderHash = (dir: string) => jsonHash(hashes(dir, list(dir)));
 export const read = <T>(path: string): T => JSON.parse(readFileSync(path, "utf8"));
 export const save = (path: string, item: unknown) =>
   writeFileSync(path, JSON.stringify(item, null, 2) + "\n", { flag: "wx" });
 export const log = (path: string, item: unknown) => appendFileSync(path, JSON.stringify(item) + "\n");
 export const formats: Format[] = ["docx", "pptx", "xlsx"];
 export type Group =
-  "fixture" | "challenge" | "stress" | "revisit" | "holdout" | "archive" | "projects" | "generated" | "bad";
+  | "fixture"
+  | "challenge"
+  | "stress"
+  | "revisit"
+  | "holdout"
+  | "field"
+  | "archive"
+  | "landing"
+  | "projects"
+  | "generated"
+  | "bad";
 export type Sample = {
   id: string;
   fmt: Format;
@@ -30,11 +56,20 @@ export type Sample = {
   language?: string;
   feature?: string;
   case?: string;
+  officeExport?: {
+    url: string;
+    bytes: number;
+    sha256: string;
+    units: number;
+    type: "pdf" | "csv";
+    products?: Record<string, string>;
+  };
 };
 export type Exclusion = Pick<Sample, "id" | "fmt" | "sha256" | "source"> & {
   reason: string;
   url?: string;
   gitBlob?: string;
+  band?: string;
 };
 export type Selection = { samples: Sample[]; excluded: Exclusion[]; reserve: Exclusion[]; gaps: string[] };
 export const loadSelection = (name: string) => read<Selection>(join(here, "sets", name + ".json"));
@@ -43,7 +78,7 @@ export const fileOf = (s: Sample, cache: string) =>
     ["fixture", "challenge", "stress"].includes(s.group) ? join(here, "fixtures") : cache,
     s.id + "." + s.fmt,
   );
-export function checked(file: string, s: Sample) {
+export function checked(file: string, s: Pick<Sample, "bytes" | "sha256" | "id">) {
   const b = readFileSync(file);
   assert.equal(b.length, s.bytes, s.id + " byte count");
   assert.equal(digest(b), s.sha256, s.id + " SHA-256");
@@ -67,7 +102,13 @@ export type SourceCell = {
   formula: boolean;
   fmt?: string;
 };
+// Decode once. An escaped leading underscore must not introduce another escape.
+export const spreadsheetText = (raw: string) =>
+  raw
+    .replace(/\r\n?/g, "\n")
+    .replace(/_x([a-fA-F0-9]{4})_/g, (_, hex: string) => String.fromCharCode(parseInt(hex, 16)));
 export type Sheet = {
+  origin?: string;
   name: string;
   path: string;
   cells: SourceCell[];
@@ -132,7 +173,7 @@ function utf8(b: Buffer) {
 }
 export function reason(err: unknown) {
   const code = err instanceof Error ? err.message : "other";
-  return /^(bad-member|active-xml|zip-limit|bad-zip|external|xml-depth|missing-main|invalid-xml|digest|size|no-visible-sheet|crc|redirect|http-\d{3}|timeout|fetch failed|no-slides|zip-name|duplicate|non-https)$/.test(
+  return /^(missing-landing-input|export-format|export-size|export-label|export-tool|export-parse|bad-member|active-xml|zip-limit|bad-zip|external|xml-depth|missing-main|invalid-xml|digest|size|no-visible-sheet|crc|redirect|http-\d{3}|timeout|fetch failed|no-slides|zip-name|duplicate|non-https)$/.test(
     code,
   )
     ? code
@@ -328,6 +369,11 @@ export async function inspect(bytes: Buffer, fmt: Format, checkOnly = false) {
     parse(
       sheetXml,
       (n, a) => {
+        if (n === "dimension" && a.ref) {
+          const origin = a.ref.split(":")[0];
+          if (!/^[A-Z]{1,3}[1-9]\d{0,6}$/.test(origin)) throw Error("invalid-xml");
+          sheet.origin = origin;
+        }
         if (n === "row" && ["1", "true"].includes(a.hidden) && +a.r <= 200) sheet.hiddenRows.push(+a.r - 1);
         if (n === "col" && ["1", "true"].includes(a.hidden))
           for (let j = +a.min; j <= Math.min(50, +a.max); j++) sheet.hiddenCols.push(j - 1);
@@ -365,7 +411,16 @@ export async function inspect(bytes: Buffer, fmt: Format, checkOnly = false) {
 }
 
 export async function fetchOne(s: Sample, cache: string, logPath: string) {
-  const target = fileOf(s, cache);
+  if (s.group === "landing" && !existsSync(fileOf(s, cache))) {
+    throw Error("missing-landing-input");
+  }
+  return fetchNamed(s, fileOf(s, cache), logPath);
+}
+export async function fetchNamed(
+  s: Pick<Sample, "id" | "bytes" | "sha256" | "url">,
+  target: string,
+  logPath: string,
+) {
   if (existsSync(target)) {
     checked(target, s);
     log(logPath, { time: new Date().toISOString(), id: s.id, sha256: s.sha256, via: "cache" });
@@ -393,7 +448,16 @@ export async function fetchOne(s: Sample, cache: string, logPath: string) {
           u = new URL(next, u);
           continue;
         }
-        if (!response.ok || !response.body) throw Error("http-" + response.status);
+        if (!response.ok || !response.body) {
+          await response.body?.cancel();
+          if (response.status === 429) {
+            const seconds = Number(response.headers.get("retry-after") ?? 300);
+            await new Promise((r) =>
+              setTimeout(r, (Number.isFinite(seconds) ? Math.max(1, Math.min(seconds, 1800)) : 300) * 1000),
+            );
+          }
+          throw Error("http-" + response.status);
+        }
         let size = 0;
         const chunks: Buffer[] = [];
         for await (const b of response.body) {
@@ -403,7 +467,7 @@ export async function fetchOne(s: Sample, cache: string, logPath: string) {
         }
         const file = Buffer.concat(chunks);
         if (digest(file) !== s.sha256 || size !== s.bytes) throw Error("digest");
-        mkdirSync(cache, { recursive: true });
+        mkdirSync(dirname(target), { recursive: true });
         writeFileSync(target, file, { flag: "wx" });
         log(logPath, { time: new Date().toISOString(), id: s.id, attempt, via: "url", sha256: s.sha256 });
         return;

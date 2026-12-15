@@ -10,7 +10,7 @@ import {
   type CellInfo,
   type ExcelDump,
 } from "../harness/shared.ts";
-import { nameOf, coord, type Sheet } from "./input.ts";
+import { nameOf, coord, spreadsheetText, type Sheet } from "./input.ts";
 import type { Draw, Observation } from "./browser.ts";
 import { displayNames, count, missing, na, type Quality, type Detail, type Reading } from "./scores.ts";
 
@@ -136,10 +136,19 @@ const literal = (s: Sheet) =>
     const xy = coord(cell.addr)!;
     return !cell.formula &&
       ["s", "inlineStr", "str"].includes(cell.type) &&
-      shown(cell.raw) !== "" &&
+      shown(spreadsheetText(cell.raw)) !== "" &&
       !s.hiddenRows.includes(xy.row) &&
       !s.hiddenCols.includes(xy.col)
-      ? [{ ...xy, text: shown(cell.raw), merge: null, hAlign: null, vAlign: null, wrap: null }]
+      ? [
+          {
+            ...xy,
+            text: shown(spreadsheetText(cell.raw)),
+            merge: null,
+            hAlign: null,
+            vAlign: null,
+            wrap: null,
+          },
+        ]
       : [];
   });
 export function numberOnScreen(text: string) {
@@ -148,9 +157,34 @@ export function numberOnScreen(text: string) {
   const raw = parens ? str.slice(1, -1) : str;
   if (!/^[+-]?(?:\d{1,3}(?:,\d{3})+|\d+)(?:\.\d+)?%?$/.test(raw) || (parens && /^[+-]/.test(raw)))
     return null;
-  const n =
-    (Number(raw.replaceAll(",", "").replace("%", "")) * (parens ? -1 : 1)) / (raw.endsWith("%") ? 100 : 1);
-  return Number.isFinite(n) ? n : null;
+  // Keep decimal digits exact. Formatting changes should not hide an altered long integer.
+  const [whole, fraction = ""] = raw.replace(/^[+-]/, "").replaceAll(",", "").replace("%", "").split(".");
+  const scale = fraction.length + (raw.endsWith("%") ? 2 : 0);
+  const digits = (whole + fraction).padStart(scale + 1, "0");
+  let end = digits.length;
+  const split = end - scale;
+  while (end > split && digits[end - 1] === "0") end--;
+  const view =
+    digits.slice(0, split).replace(/^0+(?=\d)/, "") + (split < end ? "." + digits.slice(split, end) : "");
+  return (parens || raw.startsWith("-")) && view !== "0" ? "-" + view : view;
+}
+// Keep every address without repeating the same JSON keys thousands of times per sheet.
+function addressDetails(items: Detail[]): Detail[] {
+  if (items.length <= 12) return items;
+  const grouped = new Map<string, string[]>();
+  for (const d of items.slice(12)) {
+    const addresses = grouped.get(String(d.got)) ?? [];
+    addresses.push(d.at);
+    grouped.set(String(d.got), addresses);
+  }
+  return [
+    ...items.slice(0, 12),
+    ...Array.from(grouped, ([got, addresses]) => ({
+      at: addresses.join(","),
+      expected: items[0].expected,
+      got,
+    })),
+  ];
 }
 export function gradeGrid(
   sheet: Sheet,
@@ -158,6 +192,7 @@ export function gradeGrid(
   dump: ExcelDump | undefined,
   initial: string | null,
   second?: { sheet: Sheet; grid: Grid; dump?: ExcelDump },
+  anchors?: Array<{ eligible: number; equal: number }>,
 ): Quality {
   const q: Quality = {};
   const map = new Map(grid.cells.map((cell) => [key(cell), cell]));
@@ -181,14 +216,14 @@ export function gradeGrid(
     for (const c of area) {
       const other = byAddress.get(key(c));
       if (other && match(c, other)) hits++;
-      else if (failures.length < 12)
+      else
         failures.push({
           at: (g === grid ? "1!" : "2!") + key(c),
           got: other ? "different" : "absent",
           expected: name,
         });
     }
-    return count(hits, area.length, failures);
+    return count(hits, area.length, addressDetails(failures));
   };
   q.initialSheet =
     initial === null
@@ -207,12 +242,27 @@ export function gradeGrid(
       ? cells(excelDumpToCells(second.dump).filter(small), "display", undefined, second.grid)
       : missing("no-second-display-reference")
     : na("one-sheet");
+  const csvIssue = (index: number) => {
+    const a = anchors?.[index];
+    return a && !a.eligible
+      ? "csv-no-text-anchor"
+      : a && a.equal !== a.eligible
+        ? "csv-text-anchor-conflict"
+        : null;
+  };
+  const secondIssue = csvIssue(1);
+  if (secondIssue) q.secondDisplay = missing(secondIssue);
   if (!dump) {
     for (const k of displayNames) q[k] = missing("no-display-reference");
     return q;
   }
   if (dump.sheet !== sheet.name) {
     for (const k of displayNames) q[k] = missing("reference-sheet-differs");
+    return q;
+  }
+  const firstIssue = csvIssue(0);
+  if (firstIssue) {
+    for (const k of displayNames) q[k] = missing(firstIssue);
     return q;
   }
   const refs = excelDumpToCells(dump);
@@ -224,12 +274,14 @@ export function gradeGrid(
   q.displayWindow = cells(refs.filter(small), "display");
   q.number = cells(numeric, "numeric-face", digits);
   q.numberWindow = cells(numeric.filter(small), "numeric-face", digits);
+  q.numberText = cells(numeric, "numeric-characters");
+  q.numberTextWindow = cells(numeric.filter(small), "numeric-characters");
   q.formula = cells(
     office.filter((c) => address.get(key(c))?.formula),
     "formula-face",
   );
   q.negative = cells(
-    numeric.filter((c) => numberOnScreen(c.text)! < 0),
+    numeric.filter((c) => numberOnScreen(c.text)!.startsWith("-")),
     "negative-face",
   );
   q.date = cells(
@@ -248,6 +300,11 @@ export function gradeGrid(
         grid.cells.map((c) => ({ ...c, text: shown(c.text) })),
       ).matched,
     );
+  if (anchors) {
+    for (const name of ["horizontal", "vertical", "alignment", "wrap"]) q[name] = missing("no-style-in-csv");
+    q.merge = sheet.merges.length ? missing("no-merge-reference-in-csv") : na("no-merged-cells");
+    return q;
+  }
   // Full formatting is only claimed where all three computed styles can be observed.
   for (const what of ["horizontal", "vertical", "wrap", "alignment", "merge"] as const) {
     if (what === "merge" && !refs.some((c) => c.merge)) {
@@ -263,10 +320,11 @@ export function gradeGrid(
       q.merge = count(
         m.matched,
         m.total,
-        refs
-          .filter((c) => c.merge && mergesMatched([c], grid.cells).matched === 0)
-          .slice(0, 12)
-          .map((c) => ({ at: "1!" + key(c), expected: "merged-range", got: "different" })),
+        addressDetails(
+          refs
+            .filter((c) => c.merge && mergesMatched([c], grid.cells).matched === 0)
+            .map((c) => ({ at: "1!" + key(c), expected: "merged-range", got: "different" })),
+        ),
       );
     } else {
       const fn = (a: CellInfo[], b: CellInfo[]) =>

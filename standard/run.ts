@@ -3,10 +3,14 @@ import { existsSync, readFileSync, mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import type { Browser } from "playwright-core";
 import { PNG } from "pngjs";
+import { fieldCache, referenceHashes } from "./field.ts";
 import { type Format } from "../harness/shared.ts";
 import { type Sample, checked, read, log, save, fileOf, inspect, jsonHash } from "./input.ts";
 import {
   launch,
+  browserBuild,
+  officialBrowser,
+  kitHash,
   bounded,
   emptyTrace,
   pageFor,
@@ -64,6 +68,7 @@ type Parameters = {
 const now = () => new Date().toISOString();
 const separation = (host: Machine) => ({ ...host, frameMs: [] });
 const fingerprint = (p: Parameters) => (p.pilot ? jsonHash(components()) : verifyFrozen());
+const referencePath = (p: Parameters) => (p.suite === "field" ? fieldCache(p.cache) : p.office);
 const makePlan = (p: Parameters, samples: Sample[], host: Machine): Plan => ({
   schema: 2,
   started: now(),
@@ -76,6 +81,7 @@ const makePlan = (p: Parameters, samples: Sample[], host: Machine): Plan => ({
   libraries: roster(samples, p.libraries, p.lite),
   host,
   ...(p.office ? { privateReference: folderHash(p.office) } : {}),
+  ...(p.suite === "field" ? { publicReference: referenceHashes(samples, p.cache) } : {}),
 });
 export const planFiles = ["plan.json", "records.jsonl", "references.jsonl", "events.jsonl"];
 function saveRaw(out: string) {
@@ -120,7 +126,7 @@ async function references(p: Parameters, plan: Plan, events: string) {
   try {
     for (const s of plan.samples.slice(rows.length)) {
       const b = checked(fileOf(s, p.cache), s);
-      const t = await truth(s, b, p.office);
+      const t = await truth(s, b, referencePath(p));
       const cross = await crossReference(browser, b, t);
       const check = await calibration(t);
       const entry: ReferenceLog = { id: s.id, expected: description(t), cross, calibration: check };
@@ -140,6 +146,7 @@ export async function run(p: Parameters) {
   assert(!p.office || p.suite === "archive", "private reader only for archive");
   assert(p.pilot || !p.ids, "specified ids are diagnostic only");
   assert(p.resume === existsSync(p.out), "use a new output path or explicitly resume an interrupted run");
+  if (!p.pilot) assert.equal(browserBuild(), kitHash, "see README: set ODB_CHROME before formal measurement");
   if (!p.resume) mkdirSync(p.out, { recursive: true });
   const samples = sampleSet(p.suite, p.fmt, p.ids);
   const name = join(p.out, "plan.json"),
@@ -150,6 +157,7 @@ export async function run(p: Parameters) {
   let host: Machine;
   try {
     host = await environment(device);
+    if (!p.pilot) assert.equal(host.browser, officialBrowser);
   } finally {
     await device.close();
   }
@@ -238,7 +246,7 @@ export async function run(p: Parameters) {
       d = plan.libraries[s.fmt]!.find((v) => v.name === task.engine)!;
       const reporting = task.stage === "quality";
       if (reporting && !reference) {
-        reference = await truth(s, bytes, p.office);
+        reference = await truth(s, bytes, referencePath(p));
         assert.deepEqual(
           JSON.parse(JSON.stringify(description(reference))),
           refs.get(s.id)?.expected,
@@ -305,6 +313,7 @@ export async function run(p: Parameters) {
     await shutdown();
     if (browser) await bounded(browser.close(), 20000, "browser-close");
   }
+  assert.equal(browserBuild(true), plan.host.browserKit, "browser files changed during the run");
   const final = makePlan(p, samples, plan.host);
   assert.deepEqual(
     { ...final, started: plan.started },

@@ -17,7 +17,7 @@ import {
   type Format,
 } from "../harness/shared.ts";
 import { docxTableShapes, docxHeaderFooterShapes, docxImageBlocker, pptxPictures } from "../harness/ooxml.ts";
-import { type Sample, type Source, here, read, inspect, jsonHash } from "./input.ts";
+import { type Sample, type Source, here, read, inspect, jsonHash, checked } from "./input.ts";
 import { type Declaration, extractPage, selectSheet, pageFor, type Observation } from "./browser.ts";
 import { gradeGrid, gridOf, type Grid } from "./cells.ts";
 import { words } from "./words.ts";
@@ -26,6 +26,7 @@ import { keysFor, type Quality } from "./scores.ts";
 import { decodePng } from "../harness/png.ts";
 import { readFileSync } from "node:fs";
 import { pageName } from "./visual.ts";
+import { csvCells, localExport, type Anchor } from "./field.ts";
 export type Truth = {
   fmt: Format;
   source: Source;
@@ -41,6 +42,9 @@ export type Truth = {
   office: boolean;
   base?: string;
   control?: string;
+  exportType?: "pdf" | "csv";
+  anchors?: Anchor[];
+  selectionAnchors?: Anchor[];
 };
 export const original = (s: Sample) => s.source === "original";
 export async function truth(s: Sample, b: Buffer, archiveOffice?: string) {
@@ -48,7 +52,8 @@ export async function truth(s: Sample, b: Buffer, archiveOffice?: string) {
   const source = await inspect(b, fmt);
   const known = original(s),
     office = known || !!archiveOffice;
-  if (archiveOffice) assert.equal(s.group, "archive");
+  if (archiveOffice) assert(s.group === "archive" || s.group === "field");
+  if (s.group === "field") assert(archiveOffice && s.officeExport);
   const prefix = known ? join(here, "refs", s.id) : archiveOffice ? join(archiveOffice, s.sha256) : undefined;
   const out: Truth = {
     fmt,
@@ -61,12 +66,23 @@ export async function truth(s: Sample, b: Buffer, archiveOffice?: string) {
     pics: [],
     office,
     base: prefix,
+    exportType: s.officeExport?.type,
     control: prefix ? (known ? prefix + ".lo" : join(archiveOffice!, "raster-lo", s.sha256)) : undefined,
   };
   if (fmt === "xlsx") {
     if (prefix) {
       const data = read<ExcelDump | ExcelDump[]>(prefix + ".cells.json");
       out.sheets = Array.isArray(data) ? data : [data];
+      if (s.group === "field") {
+        assert.equal(out.sheets.length, Math.min(2, source.sheets.length));
+        assert(out.sheets.every((sh, i) => sh.sheet === source.sheets[i].name));
+        const ref = s.officeExport!;
+        const exported = checked(localExport(s, archiveOffice!), { ...ref, id: s.id });
+        out.selectionAnchors = (out.sheets as (ExcelDump & { anchor: Anchor })[]).map((v) => v.anchor);
+        const adjusted = csvCells(exported, source, ref.units);
+        out.anchors = adjusted.map((v) => v.anchor);
+        out.sheets = adjusted;
+      }
       if (known) {
         assert.equal(out.sheets.length, source.sheets.length);
         assert(out.sheets.every((sh, i) => sh.sheet === source.sheets[i].name));
@@ -117,6 +133,11 @@ export const description = (t: Truth) => ({
         : t.source.paragraphs.length,
   beyond: t.source.sheets.map((s) => s.outside > 0),
   office: t.office,
+  exportType: t.exportType,
+  anchors: t.anchors,
+  selectionAnchors: t.selectionAnchors,
+  csvOrigins: t.anchors ? t.source.sheets.slice(0, 2).map((s) => s.origin ?? "A1") : undefined,
+  csvAddresses: t.anchors ? jsonHash(t.sheets) : undefined,
   officeUnits: t.fmt === "xlsx" ? t.sheets.map((s) => s.cells.length) : t.ratios.length,
   pictures: imagesCounted(t.pics),
   directBitmaps: t.resources?.length ?? null,
@@ -172,7 +193,7 @@ export async function crossReference(browser: Browser, b: Buffer, t: Truth): Pro
           };
         };
         const pages: string[] = [];
-        const sheets: { name: string; cells: [string, string, string, boolean][] }[] = [];
+        const sheets: { name: string; origin?: string; cells: [string, string, string, boolean][] }[] = [];
         if (fmt === "docx") {
           const body = nodes(await parse("word/document.xml"), "body")[0];
           pages.push(
@@ -216,7 +237,11 @@ export async function crossReference(browser: Browser, b: Buffer, t: Truth): Pro
                 type === "inlineStr" ? texts(el) : type === "s" && v ? (shared[Number(v)] ?? "") : v;
               if (value || formula) cells.push([addr, type, value, formula]);
             }
-            sheets.push({ name: ref.getAttribute("name") ?? "", cells });
+            sheets.push({
+              name: ref.getAttribute("name") ?? "",
+              origin: nodes(sheet, "dimension")[0]?.getAttribute("ref")?.split(":")[0],
+              cells,
+            });
           }
         }
         return { pages, sheets };
@@ -228,6 +253,7 @@ export async function crossReference(browser: Browser, b: Buffer, t: Truth): Pro
       pages: t.fmt === "docx" ? [source.paragraphs.join("")] : source.slides,
       sheets: source.sheets.map((s) => ({
         name: s.name,
+        origin: s.origin,
         cells: s.cells.map((c) => [c.addr, c.type, c.raw, c.formula]),
       })),
     };
@@ -296,7 +322,7 @@ export async function grade(page: Page, d: Declaration, t: Truth) {
     }));
     const second =
       firstTwo.length === 2 ? { sheet: t.source.sheets[1], grid: firstTwo[1], dump: t.sheets[1] } : undefined;
-    q = gradeGrid(t.source.sheets[0], firstTwo[0], t.sheets[0], initial, second);
+    q = gradeGrid(t.source.sheets[0], firstTwo[0], t.sheets[0], initial, second, t.anchors);
   } else {
     q = {
       ...words(t, observed),
@@ -315,7 +341,7 @@ export async function grade(page: Page, d: Declaration, t: Truth) {
   return { q, coverage };
 }
 export async function calibration(t: Truth) {
-  if (!t.base) return null;
+  if (!t.base || t.exportType) return null;
   const prefix = t.base + ".lo";
   if (t.fmt === "xlsx") {
     const file = prefix + ".cells.json";

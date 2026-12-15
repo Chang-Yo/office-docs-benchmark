@@ -1,7 +1,7 @@
 import { strict as assert } from "node:assert";
 import { median, type Format } from "../harness/shared.ts";
 import { fast, rounds, schedule, type Plan, type Trial, type ReferenceLog } from "./plan.ts";
-import { type Sample, jsonHash } from "./input.ts";
+import { type Sample, jsonHash, coord } from "./input.ts";
 import { keysFor, labels, lower, primary, type State } from "./scores.ts";
 
 const statuses = ["ok", "blank", "error", "timeout", "crash", "tool"];
@@ -116,6 +116,16 @@ export function validate(raw: Raw) {
             v.pass <= v.total,
         );
         assert.equal(v.value, v.pass / v.total, key + " denominator");
+        if (r.fmt === "xlsx" && key !== "initialSheet") {
+          const misses = v.detail.flatMap((d) => d.at.split(","));
+          const which = key.startsWith("second") ? "2!" : "1!";
+          assert.equal(misses.length, v.total - v.pass, key + " mismatch count");
+          assert.equal(new Set(misses).size, misses.length, key + " repeated mismatch address");
+          assert(
+            misses.every((address) => address.startsWith(which) && coord(address.slice(2))),
+            key + " mismatch address",
+          );
+        }
         if (v.detail.length && v.detail.every((d) => d.pass !== undefined && d.total !== undefined)) {
           assert.equal(
             v.detail.reduce((s, d) => s + d.pass!, 0),
@@ -394,10 +404,28 @@ function conditions(roundPairs: Pair[][], key: string, main: string) {
           : "insufficient";
   return { key, n: ids.length, result, reversal, cells, ids };
 }
+export function pairedConditions(
+  data: FileRow[],
+  runs: number[],
+  a: string,
+  b: string,
+  keys: string[],
+  main: string,
+) {
+  const pairedRows = runs.map((round) =>
+    align(
+      data.filter((v) => v.round === round && v.engine === a),
+      data.filter((v) => v.round === round && v.engine === b),
+    ),
+  );
+  return [...new Set(keys)].map((k) => conditions(pairedRows, k, main));
+}
 function section(raw: Raw, files: FileRow[], fmt: Format, group: string) {
   const sample = raw.plan.samples.find((x) => x.fmt === fmt && groupName(x) === group)!;
   const quick = fast(raw.plan.suite);
-  const main = quick ? "complete" : primary(fmt, sample.source === "original" || !!raw.plan.privateReference);
+  const main = quick
+    ? "complete"
+    : primary(fmt, sample.source === "original" || !!raw.plan.privateReference || !!raw.plan.publicReference);
   const names = raw.plan.libraries[fmt]!.map((d) => d.name);
   const keys = quick ? ["complete"] : ["complete", ...timing, ...keysFor(fmt)];
   const data = files.filter((r) => r.fmt === fmt && r.group === group);
@@ -414,19 +442,28 @@ function section(raw: Raw, files: FileRow[], fmt: Format, group: string) {
         const abnormal =
           group === "bad"
             ? {
-                rejected: v.filter((r) => r.trace.reason === "api-rejected" && r.trace.denied === 0).length,
-                rendered: v.filter((r) => r.trace.status === "ok" && r.trace.denied === 0).length,
-                noSignal: v.filter((r) => r.trace.status === "blank" && r.trace.denied === 0).length,
+                rejected: v.filter(
+                  (r) => r.trace.reason === "api-rejected" && !r.trace.denied && !r.trace.uncaught,
+                ).length,
+                rendered: v.filter((r) => r.trace.status === "ok" && !r.trace.denied && !r.trace.uncaught)
+                  .length,
+                noSignal: v.filter((r) => r.trace.status === "blank" && !r.trace.denied && !r.trace.uncaught)
+                  .length,
                 risk: v.filter(
                   (r) =>
                     r.trace.status === "timeout" ||
                     r.trace.status === "crash" ||
-                    r.trace.reason === "uncaught" ||
-                    (r.trace.denied > 0 && r.trace.status !== "tool"),
+                    ((r.trace.denied > 0 || r.trace.uncaught > 0) && r.trace.status !== "tool"),
                 ).length,
                 unknown: v.filter((r) => r.trace.status === "tool").length,
               }
             : undefined;
+        if (abnormal)
+          assert.equal(
+            Object.values(abnormal).reduce((a, b) => a + b, 0),
+            v.length,
+            "event accounting",
+          );
         return {
           name,
           times,
@@ -445,20 +482,25 @@ function section(raw: Raw, files: FileRow[], fmt: Format, group: string) {
   const sensitivity = quick
     ? []
     : pairs.map(({ a, b }) => {
-        const pairedRows = measures.map((m) =>
-          align(
-            data.filter((v) => v.round === m.round && v.engine === a),
-            data.filter((v) => v.round === m.round && v.engine === b),
-          ),
-        );
         const sensitive = [
           main,
           ...timing,
           ...(fmt === "xlsx"
             ? ["numberWindow", "display", "literal"]
-            : ["characters", "adjacent", "layout1", "crop20"]),
+            : ["characters", "adjacent", "ordered", "layout1", "crop20", "picture"]),
         ];
-        return { a, b, tests: [...new Set(sensitive)].map((k) => conditions(pairedRows, k, main)) };
+        return {
+          a,
+          b,
+          tests: pairedConditions(
+            data,
+            measures.map((m) => m.round),
+            a,
+            b,
+            sensitive,
+            main,
+          ),
+        };
       });
   return { fmt, group, main, measures, sensitivity };
 }
@@ -470,6 +512,7 @@ export function analyze(raw: Raw) {
     const [fmt, group] = b.split("/");
     return section(raw, files, fmt as Format, group);
   });
+  const failedAttempts = raw.trials.filter((r) => r.trace.status !== "ok" && r.trace.status !== "tool");
   const audit = {
     tasks: raw.trials.length,
     unique: raw.plan.samples.length,
@@ -477,7 +520,8 @@ export function analyze(raw: Raw) {
     verified: raw.refs.filter((r) => r.cross.status === "agree").length,
     conflicts: raw.refs.filter((r) => r.cross.status !== "agree").map((r) => r.id),
     tool: raw.trials.filter((r) => r.trace.status === "tool").map((r) => r.index),
-    failed: raw.trials.filter((r) => r.trace.status !== "ok" && r.trace.status !== "tool").length,
+    failed: failedAttempts.length,
+    failedIds: [...new Set(failedAttempts.map((r) => r.id))].sort(),
     callbackWithoutContent: raw.trials.filter((t) => t.trace.status === "blank" && t.trace.callback !== null)
       .length,
     screenWithNoContrast: raw.trials
@@ -491,6 +535,7 @@ export function analyze(raw: Raw) {
               id: r.id,
               status: r.calibration.status,
               proxy: r.calibration.pixels40?.value ?? null,
+              sheet: r.calibration.sheet ?? null,
               cells: r.calibration.cells ?? null,
               matches: r.calibration.equal ?? null,
             },
@@ -524,11 +569,13 @@ export function compare(before: Raw, after: Raw, mode: "reproduce" | "version") 
   assert.equal(x.inputs, y.inputs, "different inputs");
   assert.deepEqual(x.samples, y.samples);
   assert.equal(x.privateReference, y.privateReference);
+  assert.equal(x.publicReference, y.publicReference);
   assert.equal(x.purpose, y.purpose);
   for (const field of [
     "platform",
     "arch",
     "browser",
+    "browserKit",
     "node",
     "language",
     "zone",
@@ -552,10 +599,11 @@ export function compare(before: Raw, after: Raw, mode: "reproduce" | "version") 
       const other = r.points[key],
         a = point.value,
         b = other.value;
+      const result = difference(key, a, b);
       const within = key.endsWith("-ms")
-        ? a === null || b === null
+        ? result === "incomparable"
           ? null
-          : Math.abs(a - b) <= tolerance(key, a, b)
+          : result === "unchanged"
         : a === b && point.state === other.state && point.reason === other.reason;
       deltas.push({
         id: r.id,
@@ -565,7 +613,7 @@ export function compare(before: Raw, after: Raw, mode: "reproduce" | "version") 
         key,
         before: a,
         after: b,
-        result: difference(key, a, b),
+        result,
         within,
       });
     }
@@ -630,4 +678,44 @@ export function compare(before: Raw, after: Raw, mode: "reproduce" | "version") 
     ),
   };
   return { summary, deltas };
+}
+
+// These are alternate cuts of the very same documents. Never pool them with the main groups.
+export function breakdown(raw: Raw, data: Findings) {
+  const rows = [];
+  for (const section of data.summary.sections) {
+    const { group, fmt, main } = section;
+    const samples = raw.plan.samples.filter((s) => s.fmt === fmt && groupName(s) === group);
+    for (const field of ["language", "band", "source"] as const) {
+      const values = [...new Set(samples.map((s) => s[field] ?? "unspecified"))].sort();
+      if (values.length < 2) continue;
+      for (const value of values) {
+        const ids = samples
+          .filter((s) => (s[field] ?? "unspecified") === value)
+          .map((s) => s.id)
+          .sort();
+        const kept = new Set(ids);
+        for (const run of section.measures) {
+          const list = data.files.filter((v) => kept.has(v.id) && v.round === run.round);
+          const engine = (name: string) => list.filter((v) => v.engine === name);
+          const engines = run.engines.map((e) => {
+            const files = engine(e.name);
+            assert.equal(files.length, ids.length);
+            return {
+              name: e.name,
+              completed: files.filter((f) => f.success).length,
+              metrics: Object.fromEntries(Object.keys(e.metrics).map((k) => [k, measureRows(files, k)])),
+            };
+          });
+          const pairs = run.pairs.map((p) => {
+            const shared = align(engine(p.a), engine(p.b));
+            const compare = main === "complete" ? ["complete"] : ["complete", main, ...timing];
+            return { a: p.a, b: p.b, metrics: compare.map((k) => paired(shared, k, main)) };
+          });
+          rows.push({ fmt, group, main, field, value, round: run.round, ids, engines, pairs });
+        }
+      }
+    }
+  }
+  return rows;
 }

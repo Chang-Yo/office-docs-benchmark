@@ -5,12 +5,12 @@ import JSZip from "jszip";
 import { parse, digest } from "./input.ts";
 import type { Page } from "playwright-core";
 import pixelmatch from "pixelmatch";
-import { imagesMatched, type ImageRect } from "../harness/shared.ts";
+import { bigEnough as eligible, imagesMatched, type ImageRect } from "../harness/shared.ts";
 import { decodePng, diffShare, resample, whiteRaster, type Raster } from "../harness/png.ts";
 import { count, missing, na, pictureNames, type Quality, type Detail, type Reading } from "./scores.ts";
 import type { Observation } from "./browser.ts";
 export const visualKeys = ["pixels20", "pixels40", "pixels60", "perceptual"];
-export const eligible = (r: ImageRect) => r.right - r.left >= 0.01 && r.bottom - r.top >= 0.01;
+export { eligible };
 export type Picture = ImageRect & { crop?: Raster };
 export const pageName = (i: number) => "page-" + String(i + 1).padStart(3, "0") + ".png";
 function rgba(r: Raster) {

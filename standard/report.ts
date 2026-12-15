@@ -2,11 +2,12 @@ import { strict as assert } from "node:assert";
 import { readFileSync, writeFileSync, mkdirSync } from "node:fs";
 import { join } from "node:path";
 import { loadRaw, planFiles } from "./run.ts";
-import { analyze, compare, title, type Findings, type Raw } from "./analysis.ts";
-import { hashes, profiles } from "./plan.ts";
-import { digest, read, save } from "./input.ts";
+import { analyze, compare, title, breakdown, type Findings, type Raw } from "./analysis.ts";
+import { hashes, profiles, verifyFrozen, loadSet, requirePublishedLibraries, type Plan } from "./plan.ts";
+import { digest, read, save, jsonHash } from "./input.ts";
 import { lower } from "./scores.ts";
 import { dashboard } from "./view.ts";
+import { officialBrowser, kitHash } from "./browser.ts";
 
 export const formatted = (key: string, v: number | null, asDelta = false) =>
   v === null
@@ -21,7 +22,9 @@ const groupNames: Record<string, string> = {
   stress: "长文件",
   revisit: "重访",
   holdout: "新留出",
+  field: "独立 Office 导出验证",
   archive: "历史样本",
+  landing: "发布页重取",
   projects: "原项目测试文件",
   extra: "补充项目测试文件",
   bad: "异常输入",
@@ -52,7 +55,9 @@ export function markdown(raw: Raw, data: Findings) {
       audit.tasks +
       " 个计划位置，含 " +
       audit.failed +
-      " 个未完成或异常处理位置与 " +
+      " 个未完成或异常处理位置，涉及 " +
+      audit.failedIds.length +
+      " 份不同输入。另有 " +
       audit.tool.length +
       " 个工具缺口。收到回调但最终无内容信号的有 " +
       audit.callbackWithoutContent +
@@ -63,13 +68,18 @@ export function markdown(raw: Raw, data: Findings) {
       " 份通过源数据双重解析，冲突 " +
       audit.conflicts.length +
       " 份。独立读数见 references.jsonl。自制样例与真实文件分表，跨组不合计名次。",
-    plan.privateReference ? "本地专用。含未对外分发的 Office 参照。" : "此报告的来源和适用范围见 plan.json。",
+    plan.privateReference
+      ? "本地专用。含未对外分发的 Office 参照。"
+      : plan.publicReference
+        ? "独立下载的 Office 导出。Word 和 PowerPoint 以 PDF 为参照，Excel 的显示项只核对 CSV 导出的文字，样式与合并信息缺失。"
+        : "此报告的来源和适用范围见 plan.json。",
+    "单元格差异前 12 个地址逐项列出，后续按缺失或不同分组，以逗号分隔。来源与辅助参照的区别见 references.jsonl，not-labelled 表示辅助参照缺表名。",
     "",
     "每个文件等权。↓ 越小越好，↑ 越大越好。时间取文件内中位数，计时结束点不同，不能互换。波动为绝对离差的中位数，组内先按文件计算再取中位数。每项列出最多五个最差文件。单项排名只在有效读数中生成。",
     "",
     "对比中差值等于 A 减 B，pp 表示百分点。区间按文件配对重抽 2,000 次，只描述本组样本。速度行的联合数、近似数、取舍数分别表示还有主质量读数、主质量差在预设带内、速度与主质量方向冲突的文件数。只有完整的逐文件记录才能定位具体条件。",
     "",
-    "在 report.html 切换分组和指标。files.jsonl 的 start 与 end 对应 records.jsonl 中从 1 开始的行号。用 explain 命令打印任意文件的输入指纹、轮次、观察与差异。",
+    "在 report.html 切换分组和指标。语言、长度和来源的诊断分表见 strata.md 和 strata.jsonl。files.jsonl 的 start 与 end 对应 records.jsonl 中从 1 开始的行号。用 explain 命令打印任意文件的输入指纹、轮次、观察与差异。",
     "",
   ];
   for (const sec of sections) {
@@ -205,25 +215,87 @@ export function markdown(raw: Raw, data: Findings) {
   }
   return list.join("\n") + "\n";
 }
+function detailsMarkdown(rows: ReturnType<typeof breakdown>) {
+  const text = [
+    "# 语言、长度与来源",
+    "",
+    "各行是原组在一个条件下的子集。同一份文件可以出现在不同分表。只作诊断，不增加文档总数，不据此另作稳定性声明。时间列为逐文件中位数的中位数，主质量按文件等权平均。每项的覆盖、失败、波动、各指标分母和主指标配对见 strata.jsonl。空格以破折号标记。",
+    "",
+  ];
+  if (!rows.length) text.push("本次各组内没有可进一步划分的标签。");
+  else {
+    text.push(
+      "|格式与组|条件|轮|库|完成 / 总数|主指标|有效 / 总数|主指标均值|首次就绪|再次就绪|",
+      "|---|---|---:|---|---:|---|---:|---:|---:|---:|",
+    );
+    for (const x of rows)
+      for (const e of x.engines) {
+        const q = e.metrics[x.main];
+        const time = (k: string) => formatted(k, e.metrics[k]?.median ?? null);
+        text.push(
+          "|" +
+            [
+              x.fmt + " · " + groupTitle(x.group),
+              x.field + " = " + x.value,
+              x.round,
+              e.name,
+              e.completed + " / " + x.ids.length,
+              title(x.main),
+              q.n + " / " + q.planned,
+              formatted(x.main, q.mean),
+              time("fresh-ready-ms"),
+              time("warm-ready-ms"),
+            ].join("|") +
+            "|",
+        );
+      }
+  }
+  return text.join("\n") + "\n";
+}
 function products(raw: Raw) {
   const data = analyze(raw);
+  const rows = breakdown(raw, data);
   return {
+    "strata.md": detailsMarkdown(rows),
+    "strata.jsonl": rows.map((row) => JSON.stringify(row) + "\n").join(""),
     "summary.json": JSON.stringify(data.summary, null, 2) + "\n",
     "files.jsonl": data.files.map((f) => JSON.stringify(f)).join("\n") + "\n",
     "report.md": markdown(raw, data),
     "report.html": dashboard(raw, data, groupTitle),
   };
 }
+function verifyPlan(p: Plan) {
+  if (p.purpose !== "official") return;
+  assert.equal(p.freeze, verifyFrozen(), "not the published tool");
+  assert.equal(p.host.browserKit, kitHash);
+  assert.equal(p.host.browser, officialBrowser);
+  requirePublishedLibraries(p.libraries);
+  const selection = loadSet(p.suite);
+  assert.equal(p.selection, jsonHash(selection));
+  assert.deepEqual(
+    p.samples,
+    selection.samples.filter((s) => !!p.libraries[s.fmt]),
+  );
+  if (p.suite === "field") {
+    assert.equal(
+      p.publicReference,
+      jsonHash(p.samples.map((s) => [s.id, s.officeExport!.sha256, s.officeExport!.products])),
+    );
+  } else assert(!p.publicReference);
+  if (p.privateReference) assert.equal(p.suite, "archive");
+}
 export function publishReport(dir: string) {
-  const raw = loadRaw(dir),
-    files = products(raw);
+  const raw = loadRaw(dir);
+  verifyPlan(raw.plan);
+  const files = products(raw);
   for (const [name, body] of Object.entries(files)) writeFileSync(join(dir, name), body, { flag: "wx" });
   save(join(dir, "sha256.json"), hashes(dir, [...planFiles, "raw.sha256.json", ...Object.keys(files)]));
   return raw;
 }
 export function verifyReport(dir: string) {
-  const raw = loadRaw(dir),
-    expected = products(raw);
+  const raw = loadRaw(dir);
+  verifyPlan(raw.plan);
+  const expected = products(raw);
   const receipts = read<Record<string, string>>(join(dir, "sha256.json"));
   assert.deepEqual(
     receipts,

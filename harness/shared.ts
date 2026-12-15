@@ -676,8 +676,11 @@ export interface Count { matched: number; total: number }
 export interface ImageRect { page: number; left: number; top: number; right: number; bottom: number }
 
 /** 宽或高不到页面 1% 的多是项目符号、分隔线一类的装饰，不参与比较。两边的都按这一条去掉。 */
-const bigEnough = (rect: ImageRect): boolean =>
-  (rect.right - rect.left) >= IMAGE_MIN_SIZE && (rect.bottom - rect.top) >= IMAGE_MIN_SIZE;
+// 例如 0.11 - 0.10 会比 0.01 小约 5e-18。对边界值统一保留极小的舍入余量。
+const ratioRounding = 1e-12;
+export const bigEnough = (rect: ImageRect): boolean =>
+  (rect.right - rect.left) + ratioRounding >= IMAGE_MIN_SIZE &&
+  (rect.bottom - rect.top) + ratioRounding >= IMAGE_MIN_SIZE;
 
 /** 重叠率：两个长方形重叠部分的面积，除以较小那个长方形的面积。 */
 export function overlapRatio(a: ImageRect, b: ImageRect): number {
@@ -702,7 +705,7 @@ export function imagesMatched(reference: readonly ImageRect[], rendered: readonl
     for (const [index, item] of pool.entries()) {
       if (item.used || item.rect.page !== rect.page) continue;
       const overlap = overlapRatio(rect, item.rect);
-      if (overlap >= IMAGE_OVERLAP && overlap > bestOverlap) { bestOverlap = overlap; best = index; }
+      if (overlap + ratioRounding >= IMAGE_OVERLAP && overlap > bestOverlap) { bestOverlap = overlap; best = index; }
     }
     if (best >= 0) { pool[best].used = true; matched++; }
   }
@@ -735,7 +738,7 @@ export function lcsLength(first: readonly string[], second: readonly string[]): 
 export function aspectMatched(reference: readonly number[], rendered: readonly number[]): Count {
   const matched = reference.filter((ratio, index) => {
     const other = rendered[index];
-    return other !== undefined && other > 0 && Math.abs(other - ratio) / ratio <= ASPECT_TOLERANCE;
+    return other !== undefined && other > 0 && Math.abs(other - ratio) / ratio <= ASPECT_TOLERANCE + ratioRounding;
   }).length;
   return { matched, total: reference.length };
 }

@@ -3,6 +3,7 @@ import { fidelityOf, aspectMatched, lcsLength, type Token } from "../harness/sha
 import { count, na, missing, type Reading, type Quality, type Detail } from "./scores.ts";
 import type { Truth } from "./truth.ts";
 import type { Observation } from "./browser.ts";
+import { matching } from "./visual.ts";
 
 const chars = (s: string) => Array.from(s.normalize("NFC").replace(/\s/gu, ""));
 function overlap(a: string[], b: string[]) {
@@ -20,11 +21,33 @@ function overlap(a: string[], b: string[]) {
 }
 const bigrams = (a: string[]) => a.slice(1).map((s, i) => a[i] + s);
 export function charScores(source: string[], rendered: string[]) {
-  const data: { common: number; ref: number; out: number; order: number; adj: number }[] = [];
+  let budget = 30_000_000;
+  const data: {
+    common: number;
+    ref: number;
+    out: number;
+    order: number;
+    adj: number;
+    subsequence: number;
+  }[] = [];
   for (let i = 0; i < Math.max(source.length, rendered.length); i++) {
     const a = chars(source[i] ?? ""),
       b = chars(rendered[i] ?? "");
+    // Matching ends always belong to some longest common subsequence. Bound the remaining work.
+    let prefix = 0,
+      suffix = 0;
+    const shorter = Math.min(a.length, b.length);
+    while (prefix < shorter && a[prefix] === b[prefix]) prefix++;
+    while (prefix + suffix < shorter && a[a.length - 1 - suffix] === b[b.length - 1 - suffix]) suffix++;
+    const left = a.length - prefix - suffix,
+      right = b.length - prefix - suffix;
+    budget -= left * right;
+    const inside =
+      budget < 0 || !left || !right
+        ? 0
+        : lcsLength(a.slice(prefix, prefix + left), b.slice(prefix, prefix + right));
     data.push({
+      subsequence: prefix + suffix + inside,
       ref: a.length,
       out: b.length,
       common: overlap(a, b),
@@ -32,7 +55,7 @@ export function charScores(source: string[], rendered: string[]) {
       adj: Math.max(0, a.length - 1),
     });
   }
-  const ratio = (k: "common" | "order", base: "ref" | "out" | "adj"): Reading => {
+  const ratio = (k: "common" | "order" | "subsequence", base: "ref" | "out" | "adj"): Reading => {
     const d = data.map((v, i) => ({
       at: "unit-" + (i + 1),
       expected: v.ref,
@@ -53,55 +76,46 @@ export function charScores(source: string[], rendered: string[]) {
     characters: ratio("common", "ref"),
     precision: ratio("common", "out"),
     adjacent: ratio("order", "adj"),
+    ordered: budget < 0 ? missing("character-matrix-limit") : ratio("subsequence", "ref"),
   };
 }
-// Preserve all 1% matches before admitting candidates in the outer band.
+// Token identity includes its page. Match without privileging the input traversal order.
 function locations(ref: Token[], got: Token[]) {
-  const pool = new Map<string, Token[]>();
-  const key = (t: Token) => t.page + "\0" + t.text;
-  for (const t of got) {
-    const k = key(t);
-    if (!pool.has(k)) pool.set(k, []);
-    pool.get(k)!.push(t);
-  }
-  const used = new Set<Token>(),
-    found = new Set<Token>(),
-    pages = new Map<number, Detail>();
+  const groups = new Map<string, { page: number; source: Token[]; output: Token[] }>();
+  const pageCounts = new Map<number, number>();
+  const id = (v: Token) => v.page + "\0" + v.text;
   for (const r of ref) {
-    if (!pages.has(r.page))
-      pages.set(r.page, { at: "page-" + (r.page + 1), expected: 0, got: 0, pass: 0, total: 0 });
-    const d = pages.get(r.page)!;
-    d.expected = Number(d.expected) + 1;
-    d.total = d.total! + 1;
+    const k = id(r);
+    if (!groups.has(k)) groups.set(k, { page: r.page, source: [], output: [] });
+    groups.get(k)!.source.push(r);
+    pageCounts.set(r.page, (pageCounts.get(r.page) ?? 0) + 1);
   }
+  for (const t of got) groups.get(id(t))?.output.push(t);
   const hit = (eps: number) => {
-    for (const r of ref) {
-      if (found.has(r)) continue;
-      let best: Token | undefined,
-        dist = Infinity;
-      for (const c of pool.get(key(r)) ?? []) {
-        if (used.has(c)) continue;
-        const dx = Math.abs(c.x - r.x),
-          dy = Math.abs(c.y - r.y),
-          dd = dx * dx + dy * dy;
-        if (dx <= eps && dy <= eps && dd < dist) {
-          best = c;
-          dist = dd;
-        }
-      }
-      if (best) {
-        used.add(best);
-        found.add(r);
-        const page = pages.get(r.page)!;
-        page.pass = page.pass! + 1;
-        page.got = page.pass;
-      }
+    const totals = new Map<number, number>();
+    let found = 0;
+    for (const { page, source, output } of groups.values()) {
+      if (!output.length) continue;
+      if (source.length * output.length > 500_000) return missing("word-matrix-limit");
+      const near = (r: Token, c: Token) => Math.max(Math.abs(c.x - r.x), Math.abs(c.y - r.y)) <= eps + 1e-12;
+      const pairs =
+        source.length === 1
+          ? Number(output.some((c) => near(source[0], c)))
+          : matching(
+              source.map((r) => output.flatMap((c, i) => (near(r, c) ? [i] : []))),
+              output.length,
+            );
+      found += pairs;
+      totals.set(page, (totals.get(page) ?? 0) + pairs);
     }
-    return count(
-      found.size,
-      ref.length,
-      [...pages.values()].map((v) => ({ ...v })),
-    );
+    const details: Detail[] = Array.from(pageCounts, ([page, total]) => ({
+      at: "page-" + (page + 1),
+      expected: total,
+      got: totals.get(page) ?? 0,
+      pass: totals.get(page) ?? 0,
+      total,
+    }));
+    return count(found, ref.length, details);
   };
   return { layout1: hit(0.01), layout3: hit(0.03) };
 }
@@ -148,7 +162,10 @@ export function words(t: Truth, obs: Observation): Quality {
   q.samePage = count(f.samePageMatched, n, detail);
   q.line = count(f.lineBreakMatched, n, detail);
   Object.assign(q, locations(t.tokens, obs.tokens));
-  assert.equal(q.layout1.state === "measured" && q.layout1.pass, f.layoutMatched);
+  if (q.layout1.state === "measured") {
+    assert(q.layout1.pass >= f.layoutMatched);
+    assert(q.layout3.state === "measured" && q.layout3.pass >= q.layout1.pass);
+  }
   if (word)
     q.header = f.headerFooter
       ? count(f.headerFooter.matched, f.headerFooter.tokens, [

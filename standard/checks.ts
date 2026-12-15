@@ -15,6 +15,10 @@ import {
   type Declaration,
   type Observation,
 } from "./browser.ts";
+import { relativeTo } from "./view.ts";
+import { overview, type Observations, type Effect } from "../validation/overview.ts";
+import { verifyStatistics } from "../validation/statistics.ts";
+import { reconcile, withoutRepeats } from "../validation/reconcile.ts";
 import { gradeGrid, numberOnScreen, canvasGrid } from "./cells.ts";
 import { type Sample, emptySource, digest, jsonHash, save, log, type Sheet } from "./input.ts";
 import { schedule, environment, hashes, type Plan, type Trial } from "./plan.ts";
@@ -33,7 +37,7 @@ import {
   type Quality,
   type Reading,
 } from "./scores.ts";
-import { analyze, compare, validate, intervals, difference, type Raw } from "./analysis.ts";
+import { analyze, compare, validate, intervals, difference, breakdown, type Raw } from "./analysis.ts";
 import { publishReport, verifyReport, markdown, emptyPair } from "./report.ts";
 const out = process.argv[2] ? resolve(process.argv[2]) : mkdtempSync(join(tmpdir(), "odb-checks-"));
 if (process.argv[2]) {
@@ -109,6 +113,7 @@ for (const k of [
   "characters",
   "precision",
   "adjacent",
+  "ordered",
   "table",
   "pages",
   "pdfTokens",
@@ -121,6 +126,15 @@ for (const k of [
   assert.equal(a[k].value, 1, "identical " + k);
 known(b.characters, 4, 4);
 known(b.adjacent, 2, 3);
+known(b.ordered, 2, 4);
+const turnsWithSamePairs = charScores(["ABACA"], ["ACABA"]);
+known(turnsWithSamePairs.adjacent, 4, 4);
+known(turnsWithSamePairs.ordered, 3, 5);
+known(charScores(["e\u0301🙂中"], ["é🙂中"]).ordered, 3, 3);
+known(charScores(["AB"], ["CAB"]).ordered, 2, 2);
+known(charScores(["AB", "CD"], ["CD", "AB"]).ordered, 0, 4);
+assert.equal(charScores(["X".repeat(6000)], ["Y".repeat(6000)]).ordered.state, "unmeasurable");
+known(charScores(["X".repeat(6000)], ["X".repeat(6000)]).ordered, 6000, 6000);
 known(b.table, 1, 2);
 known(b.pages, 0, 1);
 known(b.pdfTokens, 2, 3);
@@ -145,6 +159,38 @@ for (const [distance, left, right] of [
   known(x.layout1, left, 1);
   known(x.layout3, right, 1);
 }
+// The first repeated token could take either position. Choosing the closest would leave the second unmatched.
+const repeats = [token("x", 0.1, 0.2), token("x", 0.112, 0.2)];
+for (const series of [repeats, [...repeats].reverse()]) {
+  const got = words(
+    { ...ref, tokens: series },
+    { ...good, tokens: [token("x", 0.095, 0.2), token("x", 0.103, 0.2)] },
+  );
+  known(got.layout1, 2, 2);
+  known(got.layout3, 2, 2);
+}
+// Independent oracle for short binary strings. Enumerate all subsequences rather than using a DP.
+const strings: string[] = [""];
+for (let n = 1; n <= 5; n++) {
+  for (let mask = 0; mask < 2 ** n; mask++) strings.push(mask.toString(2).padStart(n, "0"));
+}
+const subsequences = strings.map((s) => {
+  const set = new Set<string>();
+  for (let mask = 0; mask < 2 ** s.length; mask++)
+    set.add([...s].filter((_, i) => (mask & (1 << i)) !== 0).join(""));
+  return set;
+});
+for (const [i, a] of strings.entries()) {
+  for (const [j, b] of strings.entries()) {
+    const longest = Math.max(
+      ...[...subsequences[i]].filter((s) => subsequences[j].has(s)).map((s) => s.length),
+    );
+    const r = charScores([a], [b]);
+    if (a.length) known(r.ordered, longest, a.length);
+    else assert.equal(r.ordered.state, "not-applicable");
+  }
+}
+pass("Ordered characters, 3969 independent subsequence checks, repeated words and resource limits");
 const slide = origin();
 slide.source.slides = ["AB", "CD"];
 slide.ratios = [1, 1];
@@ -157,6 +203,15 @@ const turns = words(slide, {
   ],
 });
 known(turns.aspect, 1, 2);
+for (const [width, hits] of [
+  [102, 1],
+  [98, 1],
+  [102.0001, 0],
+  [97.9999, 0],
+]) {
+  const got = words({ ...slide, ratios: [1] }, { ...good, frames: [{ ...frame, width, height: 100 }] });
+  known(got.aspect, hits, 1);
+}
 known(turns.characters, 0, 4);
 assert.equal(words(origin(), empty()).pdfTokens.state, "not-applicable");
 pass(
@@ -200,6 +255,25 @@ known(pictureScores([item], [{ ...item, page: 1 }]).crop20, 0, 1);
 assert.equal(pictureScores([box], [box]).crop20.state, "unmeasurable");
 assert.equal(pictureScores([{ ...box, right: 0.109 }], []).picture.state, "not-applicable");
 assert.equal(matching([[0, 1], [0]], 2), 2);
+// Check all 512 bipartite graphs with three objects on each side by enumerating assignments.
+for (let mask = 0; mask < 512; mask++) {
+  const edges = [0, 1, 2].map((i) => [0, 1, 2].filter((j) => mask & (1 << (3 * i + j))));
+  let best = 0;
+  for (const a of [-1, ...edges[0]])
+    for (const b of [-1, ...edges[1]])
+      for (const c of [-1, ...edges[2]]) {
+        const used = [a, b, c].filter((x) => x >= 0);
+        if (new Set(used).size === used.length) best = Math.max(best, used.length);
+      }
+  assert.equal(matching(edges, 3), best);
+}
+// Decimal inputs on opposite sides of each inclusive threshold.
+const thin = { ...item, right: 0.11, bottom: 0.11 };
+known(pictureScores([thin], [thin]).picture, 1, 1);
+assert.equal(pictureScores([{ ...thin, bottom: 0.109999 }], [thin]).picture.state, "not-applicable");
+const anchor = { ...item, left: 0.01, right: 0.09 };
+known(pictureScores([anchor], [{ ...anchor, left: 0.05, right: 0.13 }]).overlap, 1, 1);
+known(pictureScores([anchor], [{ ...anchor, left: 0.050001, right: 0.130001 }]).overlap, 0, 1);
 pass("Same-place replacement, movement, scale, pixel thresholds and unique image assignments");
 
 const sheet: Sheet = {
@@ -273,11 +347,15 @@ known(perfect.number, 3, 3);
 known(perfect.negative, 1, 1);
 const sign = ledger(expectedCells.map((v, i) => (i === 1 ? { ...v, text: "12.00" } : v)));
 known(sign.number, 2, 3);
+known(sign.numberText, 2, 3);
 known(sign.display, 5, 6);
 known(sign.negative, 0, 1);
 known(sign.alignment, 6, 6);
 const fraction = ledger(expectedCells.map((v, i) => (i === 1 ? { ...v, text: "-12.0" } : v)));
 known(fraction.number, 3, 3);
+known(fraction.negative, 0, 1);
+known(fraction.numberText, 2, 3);
+known(fraction.numberTextWindow, 2, 3);
 known(fraction.display, 5, 6);
 const left = ledger(expectedCells.map((v, i) => (i === 1 ? { ...v, hAlign: "left" } : v)));
 known(left.horizontal, 5, 6);
@@ -286,14 +364,44 @@ known(left.display, 6, 6);
 const fail = ledger([], "wrong");
 for (const k of keysFor("xlsx")) assert.equal(fail[k].value, 0, "empty Excel " + k);
 for (const [s, v] of [
-  ["(1,200.00)", -1200],
-  ["-20%", -0.2],
+  ["(1,200.00)", "-1200"],
+  ["-20%", "-0.2"],
+  ["0.029%", "0.00029"],
+  ["+000.2900", "0.29"],
+  ["(0.00)", "0"],
+  ["−007.0010", "-7.001"],
+  ["9007199254740993", "9007199254740993"],
+  ["9007199254740992", "9007199254740992"],
   ["$34", null],
   ["1,00", null],
   ["01/02/03", null],
 ] as const)
   assert.equal(numberOnScreen(s), v);
 assert.equal(canvasGrid([]).method, "unobserved");
+const letters = Array.from("ABCDEFGHIJKLMNOP");
+const manyCells: Sheet = {
+  ...sheet,
+  cells: letters.map((ch) => ({ addr: ch + "1", raw: "value", style: 0, type: "s", formula: false })),
+};
+const longList = gradeGrid(
+  manyCells,
+  {
+    method: "dom",
+    bounds: [200, 50],
+    unmapped: 0,
+    cells: [{ ...expectedCells[0], text: "changed", row: 0, col: 12 }],
+  },
+  undefined,
+  "report",
+);
+known(longList.literal, 0, 16);
+assert(longList.literal.state === "measured");
+assert.deepEqual(
+  longList.literal.detail.flatMap((d) => d.at.split(",")).sort(),
+  letters.map((ch) => "1!" + ch + "1"),
+);
+assert.equal(longList.literal.detail[12].got, "different");
+assert.equal(longList.literal.detail[13].got, "absent");
 pass(
   "Independent signed amounts, visible precision, styles, tabs, text cell types, formulas and address boundaries",
 );
@@ -303,12 +411,21 @@ assert.equal(missing("test").value, null);
 rejects("impossible fraction", () => count(2, 1));
 rejects("division by zero", () => count(0, 0));
 assert.deepEqual(intervals([7, 7, 7]), [7, 7]);
+// Independent integer sums for ranks 49/50/51 are 2704,2707,2715.
+// Ranks 1949/1950/1951 give 35878,35891,35927. Both off-by-one errors are observable.
+assert.deepEqual(intervals([-101, -47, -13, 0, 1, 3, 7, 15, 31, 63, 127, 255, 511, 1023, 2047, 4095, 8191]), [
+  2707 / 17,
+  35891 / 17,
+]);
+assert.deepEqual(intervals([-40, 4, 5, 11, 23]), [-104 / 5, 79 / 5]);
 assert.equal(intervals([1]), null);
 for (const k of ["fresh", "warm"])
   for (const v of ["callback", "first", "ready"]) {
     const key = k + "-" + v + "-ms";
     assert.equal(difference(key, 100, 132), "unchanged");
     assert.equal(difference(key, 100, 132.01), "regressed");
+    assert.equal(difference(key, 100.3, 132.3), "unchanged");
+    assert.equal(difference(key, 161.5, 193.8), "unchanged");
     assert.equal(difference(key, 500, 600), "unchanged");
     assert.equal(difference(key, 600.01, 500), "improved");
     assert.equal(difference(key, null, 100), "incomparable");
@@ -352,7 +469,8 @@ const one = synthetic("office-lite"),
 const files: Sample[] = answers.map((s) => ({
   id: s.id,
   group: s.group,
-  source: "analytic",
+  // This is a self-authored image with an explicit reference, like the other original fixtures.
+  source: "original",
   fmt: "pptx",
   sha256: digest(JSON.stringify(s)),
   bytes: Buffer.byteLength(JSON.stringify(s)),
@@ -435,6 +553,7 @@ try {
   }
   const dir = ledgerFiles(raw, "capture");
   const findings = analyze(raw);
+  verifyStatistics(findings);
   const file = readFileSync(join(dir, "report.md"), "utf8");
   assert(file.includes("P03 80.00% · P02 20.00% · P01 1.00%"));
   assert(file.includes(emptyPair));
@@ -456,16 +575,140 @@ try {
   await view.goto(pathToFileURL(join(dir, "report.html")).href);
   await view.locator("#metric").selectOption("pixels40");
   assert.match(await view.locator("article button").first().innerText(), /P03.*80.00%/);
+  const originalDisplay = await view.locator("#summary").innerText();
+  await view.locator("#baseline").selectOption("other");
+  assert.match(await view.locator("#pair").innerText(), /office-lite − other/);
+  assert.match(await view.locator("#pair").innerText(), /33.67 个百分点/);
+  await view.locator("#baseline").selectOption("office-lite");
+  assert.match(await view.locator("#pair").innerText(), /other − office-lite/);
+  assert.match(await view.locator("#pair").innerText(), /-33.67 个百分点/);
+  assert.equal(await view.locator("#summary").innerText(), originalDisplay);
+  const direct = findings.summary.sections[0].measures[0].pairs[0].metrics.find((k) => k.key === "pixels40")!;
+  const reversed = relativeTo("office-lite", "other", direct, "office-lite")!;
+  assert.equal(reversed.q.meanAminusB, -direct.meanAminusB!);
+  assert(
+    reversed.q.ci && Math.abs(reversed.q.ci[0] + 0.8) < 1e-12 && Math.abs(reversed.q.ci[1] + 0.01) < 1e-12,
+  );
+  assert.deepEqual(reversed.q.ids, ["P01", "P02", "P03"]);
+  assert.deepEqual([reversed.q.aWins, reversed.q.same, reversed.q.bWins], [2, 1, 0]);
+  assert.deepEqual(relativeTo(reversed.a, reversed.b, reversed.q, "other")!.q, direct);
+  assert.equal(relativeTo("office-lite", "other", direct, "unused"), null);
+  verifyReport(dir);
+  pass("Switching either participant to the baseline reverses differences and interval ends only");
   await view.locator("article button").first().click();
   assert.match(await view.locator("#explain").innerText(), /"pass": 8000/);
+  assert.match(await view.locator("#label").innerText(), /P03.*office-lite control-1/);
+  assert.match(await view.locator("#reading").innerText(), /80\.00%.*差异 8000 \/ 10000/);
+  assert.match(await view.locator("#activity").innerText(), /全部 11 个计划位置完成/);
   await view.locator("#close").click();
   await view.locator("#section").selectOption({ index: 1 });
   await view.locator("#metric").selectOption("pixels40");
-  assert.match(await view.locator("#summary").innerText(), /有效 1 \/ 3/);
+  assert.match(await view.locator("#summary").innerText(), /读数覆盖 · 有效 1 \/ 3/);
+  const failureRow = view.locator("tbody tr").filter({ hasText: "Z03" });
+  await failureRow.locator("button").first().click();
+  assert.match(await view.locator("#reading").innerText(), /未完成/);
+  assert.match(await view.locator("#activity").innerText(), /质量采集.*api-rejected/);
+  await view.locator("#close").click();
   assert((await view.locator("#pair").innerText()).includes(emptyPair));
   assert(await view.evaluate(() => document.documentElement.scrollWidth <= 390));
   await view.close();
   pass("1%, 20%, 80% sorting, measured zero vs missing vs rejection, disjoint quality, HTML and Markdown");
+  // The final comparison must distinguish a retained direction, a withdrawal and no clear result.
+  const baseCase = {
+    a: "library-left",
+    b: "library-right",
+    fmt: "pptx",
+    group: "fixture",
+    key: "pixels40",
+    n: 5,
+    repeatN: 5,
+    first: "stable",
+    second: "stable",
+    firstReversal: false,
+    secondReversal: false,
+  };
+  const effects: Effect[] = [1, 2, 3].map((round) => ({ round, delta: -0.1, ci: [-0.14, -0.06] }));
+  const auditExample: Observations = {
+    name: "three",
+    positions: 1512,
+    count: 20,
+    incomplete: [4, 3],
+    tools: [0, 1],
+    fixed: 1,
+    timing: [510, 20, 10],
+    accepted: [
+      {
+        ...baseCase,
+        lead: "A",
+        ids: ["P31", "P32", "P33", "P34", "P35"],
+        firstEffect: effects,
+        repeatEffect: effects,
+      },
+    ],
+    withdrawn: [
+      {
+        ...baseCase,
+        fmt: "docx",
+        second: "conditional",
+        secondReversal: true,
+        reasons: ["not-stable-in-both", "direction-changed", "fixed-observation-changed"],
+        failures: [342],
+        extraIds: [],
+        refGaps: [],
+        tool: [],
+        outside: [],
+      },
+    ],
+    insufficient: [
+      {
+        ...baseCase,
+        fmt: "xlsx",
+        key: "displayWindow",
+        n: 0,
+        repeatN: 0,
+        first: "insufficient",
+        second: "insufficient",
+      },
+    ],
+  };
+  const totals = {
+    positions: auditExample.positions,
+    distinct: 20,
+    retained: 1,
+    withdrawn: 1,
+    insufficient: 1,
+    supplementary: "measured",
+  };
+  const reversedLabel = structuredClone(auditExample);
+  reversedLabel.accepted[0].lead = "B";
+  rejects("reversed retained direction", () => overview([reversedLabel], totals));
+  const decisions = await browser.newPage({ viewport: { width: 390, height: 820 } });
+  await decisions.setContent(overview([auditExample], totals));
+  assert.equal(await decisions.locator("summary").count(), 3);
+  assert.equal(await decisions.locator("#coverage td").nth(2).innerText(), "4 / 3");
+  assert(await decisions.evaluate(() => document.documentElement.scrollWidth <= 390));
+  await decisions.locator("#states .accepted").click();
+  assert.equal(await decisions.locator("summary").count(), 1);
+  await decisions.locator("summary").click();
+  await decisions.getByText(/共同文件 P31/).waitFor({ timeout: 3000 });
+  assert.match(await decisions.locator(".more").innerText(), /-10\.00 个百分点/);
+  assert.match(await decisions.locator("summary span").nth(3).innerText(), /library-left/);
+  await decisions.locator("#reset").click();
+  await decisions.locator("#reversed").check();
+  assert.equal(await decisions.locator("summary").count(), 1);
+  await decisions.locator("summary").click();
+  await decisions.getByText(/行号 342/).waitFor({ timeout: 3000 });
+  assert.match(await decisions.locator(".more").innerText(), /仅一次达到组内稳定/);
+  await decisions.locator("#reset").click();
+  await decisions.locator("#format").selectOption("xlsx");
+  assert.equal(await decisions.locator("summary").count(), 1);
+  assert.match(await decisions.locator("#list").innerText(), /不判优势/);
+  await decisions.locator("#states .accepted").click();
+  assert.equal(await decisions.locator("summary").count(), 0);
+  await decisions.locator("#reset").click();
+  assert.equal(await decisions.locator("summary").count(), 3);
+  await decisions.close();
+  pass("Cross-run report shows retained, withdrawn, reversal and insufficient evidence, not reversed leads");
   await reset(page);
   await page.evaluate(() => {
     (window as unknown as { odbTask: () => Promise<void> }).odbTask = async () => {
@@ -511,6 +754,50 @@ try {
   } finally {
     await offline.context.close();
   }
+  const mixedFiles: Sample[] = files.slice(0, 4).map((s) => ({ ...s, group: "bad" as const }));
+  const mixed: Raw = {
+    plan: {
+      ...plan,
+      suite: "bad",
+      samples: mixedFiles,
+      libraries: { pptx: [one] },
+      inputs: jsonHash(mixedFiles.map((s) => [s.id, s.sha256])),
+    },
+    refs: [],
+    trials: [],
+  };
+  for (const task of schedule(mixed.plan)) {
+    const room = await pageFor(browser, { width: 1280, height: 900 });
+    try {
+      const noisy = task.id === "P02" || task.id === "Z01";
+      const reject = task.id === "P01" || task.id === "P02";
+      await room.page.evaluate(
+        ({ noisy, reject }) => {
+          (window as unknown as { odbTask: () => Promise<void> }).odbTask = async () => {
+            if (noisy) {
+              setTimeout(() => {
+                throw Error("controlled observer event");
+              }, 0);
+              await new Promise((resolve) => setTimeout(resolve, 80));
+            }
+            if (reject) throw Error("controlled rejection");
+          };
+        },
+        { noisy, reject },
+      );
+      const time = new Date().toISOString();
+      const trace = await measure(room, one, 4000, true);
+      assert.equal(trace.uncaught, Number(noisy));
+      assert.equal(trace.reason, reject ? "api-rejected" : "no-content-signal");
+      mixed.trials.push({ ...task, time, trace });
+    } finally {
+      await room.context.close();
+    }
+  }
+  const events = analyze(mixed).summary.sections[0].measures[0].engines[0].abnormal;
+  assert.deepEqual(events, { rejected: 1, rendered: 0, noSignal: 1, risk: 2, unknown: 0 });
+  ledgerFiles(mixed, "events");
+  pass("Observed errors take priority over simultaneous rejection or no signal, with no double counting");
   const exchanged = structuredClone(raw);
   const swap = (name: string) => (name === one.name ? two.name : one.name);
   for (const d of exchanged.plan.libraries.pptx!) d.name = swap(d.name);
@@ -533,7 +820,23 @@ try {
   }
   ledgerFiles(exchanged, "exchange");
   pass("Exchanging names and corresponding declarations leaves populations and file measurements invariant");
-  // Deliberately adverse synthetic ledger. Both named engines succeed but one loses every score and time.
+  const splitGroup = structuredClone(raw);
+  for (const sample of splitGroup.plan.samples) sample.band = sample.id.endsWith("3") ? "end" : "early";
+  const cuts = breakdown(splitGroup, analyze(splitGroup));
+  assert.equal(cuts.length, 12);
+  const many = cuts.find((x) => x.group === "fixture" && x.round === 1 && x.value === "early")!;
+  assert.equal(many.main, "pixels40");
+  assert.deepEqual(many.ids, ["P01", "P02"]);
+  assert.equal(many.pairs[0].metrics.find((v) => v.key === "pixels40")?.n, 2);
+  assert(Math.abs(many.engines[0].metrics.pixels40.mean! - 0.105) < 1e-10);
+  assert.equal(
+    cuts.find((x) => x.group === "fixture" && x.round === 2 && x.value === "end")?.engines[0].metrics.pixels40
+      .mean,
+    0.8,
+  );
+  ledgerFiles(splitGroup, "strata");
+  pass("Strata recover the 1% and 20% pair, and separately the 80% file");
+  // First isolate score and time losses. Then introduce a prime failure to cover completion as well.
   const adverse = structuredClone(raw);
   for (const r of adverse.trials) {
     const slower = r.engine === one.name;
@@ -567,6 +870,283 @@ try {
   );
   assert(markdown(adverse, loss).includes("0 / 0 / 3"));
   ledgerFiles(adverse, "all-loss");
+  const every = structuredClone(adverse);
+  for (const r of every.trials) {
+    if (r.stage === "prime" && r.engine === one.name) {
+      r.trace = {
+        ...r.trace,
+        status: "error",
+        reason: "api-rejected",
+        callback: null,
+        first: null,
+        ready: null,
+        units: 0,
+        visible: false,
+      };
+    }
+  }
+  const fullLoss = analyze(every);
+  assert(
+    fullLoss.summary.sections.every((s) =>
+      s.measures.every((m) =>
+        m.pairs[0].metrics.every((k) => k.n === 3 && k.bWins === 3 && !k.aWins && !k.same),
+      ),
+    ),
+  );
+  assert.equal(fullLoss.summary.audit.failed, 18);
+  assert.deepEqual(fullLoss.summary.audit.failedIds, ["P01", "P02", "P03", "Z01", "Z02", "Z03"]);
+  ledgerFiles(every, "all-loss-complete");
+  pass(
+    "Each pair favours the other engine, including whole-task completion after a controlled prime failure",
+  );
+  // Hand-specified differences across formats. Large file effects cancel only with correct pairing.
+  const pairedSamples: Sample[] = (["docx", "pptx", "xlsx"] as const).flatMap((fmt, index) =>
+    [1, 2, 3, 4, 5].map((i) => {
+      const id = ["D", "P", "X"][index] + (20 + i);
+      return { id, fmt, group: "fixture", source: "original", sha256: digest(id), bytes: id.length };
+    }),
+  );
+  const pairedRaw: Raw = {
+    plan: {
+      ...plan,
+      samples: pairedSamples,
+      inputs: jsonHash(pairedSamples.map((s) => [s.id, s.sha256])),
+      selection: jsonHash(pairedSamples),
+      libraries: { docx: [one, two], pptx: [one, two], xlsx: [one, two] },
+    },
+    refs: [],
+    trials: [],
+  };
+  for (const task of schedule(pairedRaw.plan)) {
+    const weak = task.engine === one.name;
+    const slower = task.round === 3 ? !weak : weak;
+    const time = 50 * Number(task.id.slice(-1)) + (slower ? 100 : 0) + task.trial * 2;
+    const failed = weak && task.stage === "prime";
+    const t: Trial = {
+      ...task,
+      time: new Date().toISOString(),
+      trace: {
+        status: failed ? "error" : "ok",
+        reason: failed ? "api-rejected" : "",
+        first: failed ? null : time + 1,
+        callback: failed ? null : time,
+        ready: failed ? null : time + 8,
+        wall: time + 10,
+        units: failed ? 0 : 1,
+        visible: !failed,
+        denied: 0,
+        broken: 0,
+        uncaught: 0,
+      },
+    };
+    if (task.stage === "quality") {
+      const scores: Quality = {};
+      for (const key of keysFor(task.fmt)) {
+        const penalty = ["pixels20", "pixels40", "pixels60", "perceptual"].includes(key);
+        const pass = Number(weak === penalty);
+        const at = key.startsWith("second") ? "2!A1" : "1!A1";
+        scores[key] = {
+          state: "measured",
+          pass,
+          total: 1,
+          value: pass,
+          detail:
+            task.fmt === "xlsx" && !pass && key !== "initialSheet"
+              ? [{ at, expected: "control", got: "different" }]
+              : [],
+        };
+      }
+      t.q = scores;
+    }
+    pairedRaw.trials.push(t);
+  }
+  const pairedFacts = analyze(pairedRaw);
+  for (const part of pairedFacts.summary.sections) {
+    for (const r of part.measures) {
+      for (const k of r.pairs[0].metrics) {
+        const ms = k.key.endsWith("-ms");
+        const delta = ms
+          ? r.round === 3
+            ? -100
+            : 100
+          : ["pixels20", "pixels40", "pixels60", "perceptual"].includes(k.key)
+            ? 1
+            : -1;
+        assert.deepEqual(
+          [k.n, k.meanAminusB, k.ci, k.lead],
+          [5, delta, [delta, delta], ms && r.round === 3 ? "A" : "B"],
+        );
+        if (ms) {
+          assert.deepEqual([k.joint, k.similarMain, k.tradeoff], [5, 0, r.round === 3 ? 5 : 0]);
+          const summary = r.engines[0].metrics[k.key];
+          assert.equal(summary.betweenFileMAD, 50);
+          assert.equal(summary.worst[0].id.endsWith("25"), true);
+          if (r.round === 1) assert.equal(summary.withinFileMAD, k.key.startsWith("fresh") ? 2 : 3);
+        }
+      }
+    }
+    for (const test of part.sensitivity[0].tests) {
+      const reversed = test.key.endsWith("-ms");
+      assert.equal(test.reversal, reversed);
+      assert.equal(test.result, reversed ? "conditional" : "stable");
+    }
+  }
+  const docSection = pairedFacts.summary.sections.find((s) => s.fmt === "docx")!;
+  const controls = pairedSamples.map(({ id }) => ({
+    id,
+    cross: { reference: digest(["D21", "D22", "P21"].includes(id) ? "same" : id) },
+  }));
+  const subset = withoutRepeats(docSection, pairedFacts.files, controls);
+  assert.deepEqual(subset[0].repeated, [["D21", "D22"]]);
+  assert.equal(subset[0].tests.length, 13);
+  for (const t of subset[0].tests) {
+    assert.deepEqual(t.ids, ["D23", "D24", "D25"]);
+    assert.deepEqual([t.result, t.n, t.persists], ["insufficient", 3, false]);
+    if (t.key === "characters")
+      assert(t.cells.every((c) => c.delta === -1 && !c.clear && c.ci?.every((a) => a === -1)));
+  }
+  assert.deepEqual(
+    withoutRepeats(
+      pairedFacts.summary.sections.find((s) => s.fmt === "pptx")!,
+      pairedFacts.files,
+      controls,
+    ),
+    [],
+  );
+  const extraTwo = ["D26", "D27"].flatMap((id) =>
+    pairedFacts.files.filter((f) => f.id === "D25").map((f) => ({ ...f, id })),
+  );
+  const expanded = structuredClone(docSection);
+  for (const t of expanded.sensitivity[0].tests) {
+    t.ids.push("D26", "D27");
+    t.n += 2;
+  }
+  const enlarged = withoutRepeats(
+    expanded,
+    [...pairedFacts.files, ...extraTwo],
+    [...controls, ...["D26", "D27"].map((id) => ({ id, cross: { reference: digest(id) } }))],
+  );
+  for (const t of enlarged[0].tests) {
+    assert.deepEqual(t.ids, ["D23", "D24", "D25", "D26", "D27"]);
+    assert.equal(t.persists, !t.key.endsWith("-ms"));
+  }
+  const changedMembership = structuredClone(docSection);
+  changedMembership.sensitivity[0].tests[0].ids.pop();
+  rejects("unaccounted paired member during repeated-field check", () =>
+    withoutRepeats(changedMembership, pairedFacts.files, controls),
+  );
+  assert.equal(verifyStatistics(pairedFacts, subset).verifiedStability, 36 + 13);
+  const badRetain = structuredClone(subset);
+  badRetain[0].tests[0].persists = true;
+  rejects("retaining an underpowered repeated-field check", () => verifyStatistics(pairedFacts, badRetain));
+  save(join(out, "repeats.json"), { purpose: "control", subset, enlarged });
+  pass(
+    "Omitting repeated fields keeps three insufficient, preserves five stable files and never drops a different format",
+  );
+  const stats = verifyStatistics(pairedFacts);
+  assert.equal(stats.verifiedStability, 13 + 13 + 10);
+  const wrongEstimate = structuredClone(pairedFacts);
+  wrongEstimate.summary.sections[0].measures[0].pairs[0].metrics[0].ci = [9, 11];
+  rejects("altered paired interval", () => verifyStatistics(wrongEstimate));
+  const wrongStability = structuredClone(pairedFacts);
+  const timeFlip = wrongStability.summary.sections[0].sensitivity[0].tests.find(
+    (v) => v.key === "warm-ready-ms",
+  )!;
+  assert.equal(timeFlip.reversal, true);
+  timeFlip.reversal = false;
+  rejects("hidden timing reversal", () => verifyStatistics(wrongStability));
+  pass(
+    "Independent integer redraws verify varying intervals, all-round file intersections and changing directions",
+  );
+  // This artificial pair is generated entirely from the control inputs. No measured run is used here.
+  const comparisonCase = structuredClone(pairedRaw);
+  const exactBoundaries = (t: Trial, second: boolean) => {
+    if (t.stage !== "fresh" || t.engine !== two.name || t.round !== 1 || !["X22", "X23"].includes(t.id))
+      return;
+    const delay = t.id === "X22" ? (second ? 132.3 : 100.3) : second ? 193.8 : 161.5;
+    Object.assign(t.trace, { first: delay, callback: delay, ready: delay, wall: delay + 10 });
+  };
+  for (const t of comparisonCase.trials) {
+    if (t.stage === "fresh") {
+      const delay = t.engine === one.name ? 400 : 100;
+      Object.assign(t.trace, { first: delay + 1, callback: delay, ready: delay + 8, wall: delay + 10 });
+    }
+    exactBoundaries(t, false);
+    if (t.stage === "quality") t.coverage = { units: 1, tokens: 1, images: 0, ink: 10 };
+  }
+  const controlData = (raw: Raw) => {
+    assert.equal(raw.plan.purpose, "control");
+    return {
+      raw,
+      ...analyze(raw),
+      attempts: jsonHash(raw.trials),
+      receipt: jsonHash(raw),
+      events: jsonHash(raw.plan.started),
+    };
+  };
+  const earlier = controlData(comparisonCase);
+  const adverseCase = structuredClone(comparisonCase);
+  adverseCase.plan.started = new Date(Date.parse(comparisonCase.plan.started) + 1000).toISOString();
+  rejects("copy with new start", () => reconcile(earlier, controlData(adverseCase)));
+  for (const t of adverseCase.trials) {
+    exactBoundaries(t, true);
+    if (t.engine !== one.name || t.round !== 1) continue;
+    if (t.id === "D21" && t.stage === "quality") t.trace.units = 2;
+    if (t.id === "P21" && t.stage === "quality") t.coverage!.ink = 11;
+    if (t.id === "X21" && t.stage === "fresh")
+      Object.assign(t.trace, { first: 491, callback: 490, ready: 498, wall: 500 });
+  }
+  const decided = reconcile(earlier, controlData(adverseCase));
+  const decision = decided.result;
+  assert.equal(decision.within, 537);
+  assert.deepEqual(
+    [decision.changedAttempts, decision.auxiliaryDifferences, decision.over, decision.unavailable],
+    [1, 1, 3, 0],
+  );
+  assert.deepEqual(
+    [decision.accepted.length, decision.withdrawn.length, decision.insufficient.length],
+    [4, 23, 9],
+  );
+  assert(
+    decision.accepted.every((item) => item.fmt === "xlsx" && !item.key.endsWith("-ms") && item.lead === "B"),
+  );
+  assert(
+    decision.insufficient.every(
+      (item) => item.key.startsWith("warm-") && item.firstReversal && item.secondReversal,
+    ),
+  );
+  assert(
+    decided.timings.every(
+      (t) => t.id === "X21" && t.difference === 90 && t.tolerance! >= 80 && t.tolerance! < 82,
+    ),
+  );
+  for (const [fmt, n, reason] of [
+    ["docx", 10, "fixed-observation-changed"],
+    ["pptx", 10, "auxiliary-coverage-changed"],
+    ["xlsx", 3, "timing-outside-or-unavailable"],
+  ] as const) {
+    const lost = decision.withdrawn.filter((r) => r.fmt === fmt);
+    assert.equal(lost.length, n);
+    for (const d of lost) assert.deepEqual(d.reasons, [reason]);
+  }
+  save(join(out, "decisions.json"), { purpose: "control", source: "paired", ...decided });
+  pass(
+    "Known controls through the reconciliation rules reject copied attempts and separate fixed, auxiliary and timing withdrawals",
+  );
+  const renamed = structuredClone(pairedRaw);
+  for (const d of new Set(Object.values(renamed.plan.libraries).flat())) d.name = swap(d.name);
+  for (const t of renamed.trials) t.engine = swap(t.engine);
+  const reread = analyze(renamed);
+  assert.deepEqual(
+    reread.files.map((f) => ({ ...f, engine: swap(f.engine) })),
+    pairedFacts.files,
+  );
+  for (const [index, part] of reread.summary.sections.entries())
+    assert.deepEqual(part.sensitivity[0].tests, pairedFacts.summary.sections[index].sensitivity[0].tests);
+  ledgerFiles(pairedRaw, "paired");
+  pass(
+    "All three formats, file-paired intervals and MAD, reversal, speed-quality tradeoff, name exchange and loss on every measure",
+  );
   const updated = structuredClone(raw);
   updated.plan.libraries.pptx![0].version = "control-2";
   for (const row of updated.trials.filter((r) => r.engine === one.name && r.stage === "quality")) {
@@ -611,6 +1191,10 @@ try {
     ["X12", "xlsx", "negative"],
     ["X13", "xlsx", "decimals"],
     ["X14", "xlsx", "alignment"],
+    ["X15", "xlsx", "formatting"],
+    ["X16", "xlsx", "data"],
+    ["X17", "xlsx", "second"],
+    ["X18", "xlsx", "initial"],
     ["P11", "pptx", "exact"],
     ["P12", "pptx", "replace"],
     ["P13", "pptx", "move"],
@@ -703,18 +1287,33 @@ try {
               w.sheetName = w.tabs[i];
               const align = kind === "alignment" ? "left" : "right";
               const amount = kind === "negative" ? "12.00" : kind === "decimals" ? "-12.0" : "-12.00";
+              const badStyle = kind === "formatting";
+              const stale = kind === "data";
+              const incorrect = i === 1 && kind === "second";
               host.innerHTML =
                 '<table class="grid" style="text-align:right;white-space:nowrap"><tbody>' +
-                '<tr><td colspan="2" style="vertical-align:bottom">Budget</td></tr><tr><td style="vertical-align:bottom;text-align:' +
+                '<tr><td colspan="' +
+                (badStyle ? 1 : 2) +
+                '" style="vertical-align:' +
+                (badStyle ? "top;white-space:normal" : "bottom") +
+                '">' +
+                (incorrect ? "Plan" : "Budget") +
+                '</td></tr><tr><td style="vertical-align:bottom;text-align:' +
                 align +
                 '">' +
                 amount +
                 "</td>" +
-                '<td style="vertical-align:bottom">3.00</td><td style="vertical-align:bottom">25%</td><td style="vertical-align:bottom">2021-09-05</td></tr>' +
+                '<td style="vertical-align:bottom">' +
+                (stale ? "6.00" : "3.00") +
+                '</td><td style="vertical-align:bottom">' +
+                (stale ? "35%" : "25%") +
+                '</td><td style="vertical-align:bottom">' +
+                (stale ? "2021-09-06" : "2021-09-05") +
+                "</td></tr>" +
                 "<tr><td></td></tr>".repeat(6) +
                 '<tr><td></td><td></td><td></td><td></td><td style="vertical-align:bottom">End</td></tr></tbody></table>';
             };
-            await w.sheet(0);
+            await w.sheet(kind === "initial" ? 1 : 0);
           } else {
             const x = kind === "move" ? 55 : kind === "shrink" ? 20 : 10,
               y = kind === "shrink" ? 20 : 10,
@@ -751,6 +1350,7 @@ try {
             "characters",
             "precision",
             "adjacent",
+            "ordered",
             "layout1",
             "samePage",
             "line",
@@ -762,6 +1362,7 @@ try {
         else if (kind === "columns") {
           known(q.characters, 3, 3);
           known(q.adjacent, 0, 2);
+          known(q.ordered, 2, 3);
         } else {
           known(q.header, 0, 1);
           known(q.table, 0, 1);
@@ -771,12 +1372,42 @@ try {
         if (kind === "exact") for (const k of keysFor("xlsx")) assert.equal(q[k].value, 1, "browser " + k);
         if (kind === "negative") {
           known(q.number, 2, 3);
+          known(q.numberTextWindow, 2, 3);
           known(q.display, 5, 6);
           known(q.negative, 0, 1);
         }
         if (kind === "decimals") {
           known(q.number, 3, 3);
+          known(q.numberTextWindow, 2, 3);
           known(q.display, 5, 6);
+        }
+        if (kind === "formatting") {
+          known(q.display, 6, 6);
+          known(q.wrap, 5, 6);
+          known(q.vertical, 5, 6);
+          known(q.alignment, 5, 6);
+          known(q.merge, 0, 1);
+        }
+        if (kind === "initial") {
+          known(q.initialSheet, 0, 1);
+          known(q.secondDisplay, 5, 5);
+          known(q.display, 6, 6);
+        }
+        if (kind === "second") {
+          known(q.initialSheet, 1, 1);
+          known(q.literal, 2, 2);
+          known(q.display, 6, 6);
+          known(q.secondLiteral, 0, 1);
+          known(q.secondDisplay, 4, 5);
+        }
+        if (kind === "data") {
+          known(q.numberWindow, 1, 3);
+          known(q.numberText, 1, 3);
+          known(q.display, 3, 6);
+          known(q.displayWindow, 2, 5);
+          known(q.formula, 0, 1);
+          known(q.percent, 0, 1);
+          known(q.date, 0, 1);
         }
         if (kind === "alignment") {
           known(q.display, 6, 6);
@@ -802,6 +1433,11 @@ try {
     "Browser columns, independent signed amounts, decimals, computed alignment, second tab, swapped bitmap, translation and shrink through the report",
   );
 
+  const incompleteAddresses = structuredClone(examples);
+  const amount = incompleteAddresses.trials.find((t) => t.id === "X16" && t.q)?.q?.display;
+  assert(amount?.state === "measured");
+  amount.detail.pop();
+  rejects("omitted cell difference", () => validate(incompleteAddresses));
   const broken = (label: string, fn: (r: Raw) => void) => {
     const copy = structuredClone(raw);
     fn(copy);
@@ -832,7 +1468,15 @@ try {
   broken("unmeasurable as failure", (r) => {
     r.trials.find((t) => t.q?.pixels40.state === "unmeasurable")!.q!.pixels40 = incomplete("error");
   });
-  for (const name of ["report.html", "report.md", "summary.json", "files.jsonl", "records.jsonl"]) {
+  for (const name of [
+    "report.html",
+    "report.md",
+    "summary.json",
+    "files.jsonl",
+    "strata.md",
+    "strata.jsonl",
+    "records.jsonl",
+  ]) {
     const path = join(dir, name),
       bytes = readFileSync(path);
     const seal = join(dir, "sha256.json"),
@@ -854,7 +1498,8 @@ try {
     counterexamples: caught,
     analyticAttempts: raw.trials.length,
     scenarioAttempts: examples.trials.length,
-    actualAttempts: raw.trials.length + examples.trials.length,
+    eventAttempts: mixed.trials.length,
+    actualAttempts: raw.trials.length + examples.trials.length + mixed.trials.length,
     actualCollector: true,
   });
   console.log("PASS", notes.length, "groups,", caught.length, "counterexamples");

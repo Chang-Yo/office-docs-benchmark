@@ -1,0 +1,224 @@
+// Supplementary checks for the frozen collector. No third-party documents or run results are read.
+import { strict as assert } from "node:assert";
+import { mkdirSync } from "node:fs";
+import { join, resolve } from "node:path";
+import { PNG } from "pngjs";
+import { declare, extractPage, install, launch, measure, pageFor, reset } from "../standard/browser.ts";
+import { emptySource, save, nameOf, type Sheet } from "../standard/input.ts";
+import { verifyFrozen, requirePublishedLibraries } from "../standard/plan.ts";
+import { canvasGrid } from "../standard/cells.ts";
+import { grade, type Truth } from "../standard/truth.ts";
+import { decodedPictures } from "../standard/visual.ts";
+import type { ExcelDump } from "../harness/shared.ts";
+
+assert(process.argv[2], "node validation/observations.ts OUTPUT");
+const out = resolve(process.argv[2]);
+mkdirSync(out);
+const freeze = verifyFrozen();
+const [d] = declare("xlsx", ["vue-office"]);
+requirePublishedLibraries({ xlsx: [d] });
+const browser = await launch();
+const cases: unknown[] = [];
+const started = new Date().toISOString();
+try {
+  const room = await pageFor(browser, { width: 1280, height: 900 }, d);
+  const { page } = room;
+  // install() registers the same Canvas observer as a real Excel quality attempt.
+  // Replace only the workload. Hand-written addresses below never depend on a reconstructed grid.
+  await install(page, d, "xlsx", Buffer.alloc(0), true);
+  const sheet: Sheet = {
+    name: "Ledger",
+    path: "",
+    merges: [],
+    hiddenCols: [],
+    hiddenRows: [],
+    outside: 0,
+    cells: [
+      { addr: "A1", raw: "Item", type: "str", style: 0, formula: false },
+      { addr: "B1", raw: "Net", type: "inlineStr", style: 0, formula: false },
+      { addr: "A2", raw: "Rail", type: "s", style: 0, formula: false },
+      { addr: "B2", raw: "-12", type: "n", style: 0, formula: false },
+    ],
+  };
+  const dump: ExcelDump = {
+    sheet: "Ledger",
+    beyondArea: false,
+    hiddenCols: [],
+    hiddenRows: [],
+    seconds: 0,
+    merges: [],
+    cells: ["Item", "Net", "Rail", "-12.00"].map((text, i) => ({
+      r: i >= 2 ? 1 : 0,
+      c: i % 2,
+      text,
+      h: -4108,
+      v: -4108,
+      kind: i === 3 ? "number" : "text",
+      wrap: false,
+      merge: null,
+    })),
+  };
+  const ref: Truth = {
+    fmt: "xlsx",
+    source: { ...emptySource(), sheets: [sheet] },
+    office: true,
+    sheets: [dump],
+    tables: [],
+    headers: [],
+    tokens: [],
+    ratios: [],
+    pics: [],
+  };
+  // B2 is the only numeric cell and the only negative. The negative metric checks the text.
+  const expectations: [string, number | null, number | null, number | null, number | null][] = [
+    ["original", 4, 1, 3, 1],
+    ["translated", 4, 1, 3, 1],
+    ["scaled", 4, 1, 3, 1],
+    ["repainted", 4, 1, 3, 1],
+    ["unsigned", 3, 0, 3, 0],
+    ["fraction", 3, 1, 3, 0],
+    ["swapped", 2, 0, 2, 0],
+    ["cut", null, null, null, null],
+    ["unlabelled", null, null, null, null],
+    ["wrong-label", null, null, null, null],
+    ["reversed", null, null, null, null],
+  ];
+  for (const [kind, display, number, literal, negativeText] of expectations) {
+    await reset(page);
+    await page.evaluate((which) => {
+      const w = window as unknown as { odbTask: () => Promise<void> };
+      w.odbTask = async () => {
+        const host = document.querySelector<HTMLElement>("#host")!;
+        host.innerHTML =
+          '<div class="x-spreadsheet-bottombar"><ul class="x-spreadsheet-menu"><li>+</li><li class="active">Ledger</li></ul></div>';
+        const canvas = document.createElement("canvas");
+        canvas.className = "x-spreadsheet-table";
+        canvas.width = 470;
+        canvas.height = 220;
+        host.appendChild(canvas);
+        const c = canvas.getContext("2d")!;
+        c.fillStyle = "white";
+        c.fillRect(0, 0, 470, 220);
+        if (which === "translated") c.translate(14, 11);
+        if (which === "scaled") c.scale(1.3, 1.3);
+        c.fillStyle = "#151515";
+        c.font = "14px Arial";
+        c.textAlign = "center";
+        c.textBaseline = "middle";
+        function draw(text: string, x: number, y: number, broken = false) {
+          c.save();
+          c.beginPath();
+          c.rect(x - 49, y - 17, 98, 34);
+          c.clip();
+          c.fillText(text, x + (broken ? 83 : 0), y);
+          c.restore();
+        }
+        function paint(early: boolean) {
+          draw(early ? "Previous" : "Item", 90, 50);
+          draw("Net", 190, 50);
+          const label = which === "swapped" ? "-12.00" : "Rail";
+          draw(label, 90, 86);
+          draw(
+            early
+              ? "300"
+              : which === "unsigned"
+                ? "12.00"
+                : which === "fraction"
+                  ? "-12.0"
+                  : which === "swapped"
+                    ? "Rail"
+                    : "-12.00",
+            190,
+            86,
+            which === "cut",
+          );
+          c.fillText("1", 20, 50);
+          c.fillText("2", 20, 86);
+          if (which !== "unlabelled") {
+            c.fillText(which === "wrong-label" ? "C" : "A", 90, 15);
+            c.fillText(which === "reversed" ? "A" : "B", 190, 15);
+          }
+        }
+        if (which === "repainted") paint(true);
+        paint(false);
+      };
+    }, kind);
+    const trace = await measure(room, d, 4000);
+    assert.equal(trace.status, "ok", kind);
+    const seen = await extractPage(page, d);
+    const grid = canvasGrid(seen.draws);
+    const readback = Object.fromEntries(grid.cells.map((c) => [nameOf(c.row, c.col), c.text]));
+    const { q, coverage } = await grade(page, d, ref);
+    if (display === 4) assert.deepEqual(readback, { A1: "Item", B1: "Net", A2: "Rail", B2: "-12.00" });
+    for (const [metric, expected, total] of [
+      ["displayWindow", display, 4],
+      ["display", display, 4],
+      ["numberWindow", number, 1],
+      ["number", number, 1],
+      ["negative", negativeText, 1],
+      ["numberText", negativeText, 1],
+      ["numberTextWindow", negativeText, 1],
+      ["literal", literal, 3],
+      ["literalWindow", literal, 3],
+    ] as const) {
+      const got = q[metric];
+      if (expected === null) assert.equal(got.state, "unmeasurable", kind + " " + metric);
+      else {
+        assert(got.state === "measured", kind + " " + metric);
+        assert.deepEqual([got.pass, got.total], [expected, total], kind + " " + metric);
+      }
+    }
+    assert.equal(q.numberTextWindow.value, display === null ? null : display === 4 ? 1 : 0);
+    assert.equal(q.numberText.value, q.numberTextWindow.value);
+    for (const key of ["horizontal", "vertical", "alignment", "wrap"])
+      assert.equal(q[key].state, "unmeasurable");
+    cases.push({ kind, expected: { display, number, literal, negativeText }, readback, trace, coverage, q });
+  }
+  const png = (count: number, delta: number) => {
+    const img = new PNG({ width: 32, height: 32 });
+    img.data.fill(255);
+    for (let i = 0; i < count; i++) img.data[i * 4] = 255 - delta;
+    return "data:image/png;base64," + PNG.sync.write(img).toString("base64");
+  };
+  const reference = png(0, 0);
+  for (const [changed, difference, pass] of [
+    [204, 41, 1],
+    [205, 41, 0],
+    [1024, 40, 1],
+    [1024, 41, 0],
+    [0, 0, 1],
+  ]) {
+    await page.evaluate(
+      async (src) => {
+        const host = document.querySelector<HTMLElement>("#host")!;
+        host.innerHTML = '<div class="picture"></div>';
+        const img = document.createElement("img");
+        img.src = src;
+        host.firstChild!.appendChild(img);
+        await img.decode();
+      },
+      png(changed, difference),
+    );
+    const value = await decodedPictures(page, ".picture", [reference]);
+    assert.equal(value.value, pass);
+    cases.push({ kind: "bitmap", changed, difference, pass, value });
+  }
+  await room.context.close();
+  assert.equal(verifyFrozen(), freeze);
+  save(join(out, "observations.json"), {
+    freeze,
+    started,
+    finished: new Date().toISOString(),
+    browser: browser.version(),
+    cases,
+  });
+  console.log(
+    "PASS",
+    expectations.length,
+    "canvas controls,",
+    cases.length - expectations.length,
+    "bitmap boundaries",
+  );
+} finally {
+  await browser.close();
+}
