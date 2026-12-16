@@ -1,0 +1,6 @@
+97bbba26d9058fef28befcddece5be6764b134a8acc5ab8d0d4920a712fe21ff  Office-Docs-Benchmark-1.1.1-author.zip
+0fdab3556f659454d0067a559ba7707be275ea3db05be0ffe5ace693f7de6875  Office-Docs-Benchmark-1.1.1-review.zip
+4f1b435465793e4588acc7c10da96651044d5a88f0c61efef6831a07f3a4bd54  Office-Docs-Benchmark-1.1.1-comparison.zip
+6ce60c73b055b550e0714fb45a3e0c514a6353420a68d48587e2b93cfa66870c  Office-Docs-Benchmark-1.1.1-runner.zip
+7a97c32d87c73439918b0b74c400ac63fc0d1c653c03fcc4a83dc7e446131372  Office-Docs-Benchmark-1.0.0-earlier.zip
+ccb746590532e9553e6b23f45e286fadb3a5023863a3fb608a9669716c694ae2  Office-Docs-Benchmark-1.1.0-withdrawn.zip
