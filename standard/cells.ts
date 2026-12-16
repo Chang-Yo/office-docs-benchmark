@@ -229,7 +229,11 @@ export function gradeGrid(
     initial === null
       ? missing("tab-not-found")
       : count(Number(initial === sheet.name), 1, [
-          { at: "tab", expected: "first-visible", got: initial === sheet.name ? "same" : "different" },
+          {
+            at: "tab",
+            expected: "first-visible-worksheet",
+            got: initial === sheet.name ? "same" : "different",
+          },
         ]);
   const raw = literal(sheet);
   q.literal = cells(raw, "literal");

@@ -31,8 +31,8 @@ import {
 
 const [location, choice] = process.argv.slice(2);
 assert(
-  location && ["screen", "pilot", "enumerate", "validate-csv"].includes(choice),
-  "node --use-env-proxy standard/select-field.ts NEW_CACHE enumerate|pilot|screen|validate-csv",
+  location && ["screen", "confirm", "pilot", "enumerate", "validate-csv"].includes(choice),
+  "node --use-env-proxy standard/select-field.ts NEW_CACHE enumerate|pilot|screen|confirm|validate-csv",
 );
 const dir = resolve(location);
 mkdirSync(dir, { recursive: true });
@@ -116,7 +116,7 @@ for (const doc of docs) {
   if (x) assert(t && t.text === "text/" + fmt + "/napierone/" + number + "-" + fmt + "." + fmt + ".txt");
   const sample: Sample = {
     ...base,
-    group: "field",
+    group: choice === "confirm" ? "confirm" : "field",
     band: j < 0 ? "probe" : "Q" + (j + 1),
     bytes: Number(doc.document_bytes),
     url: publicFile(doc.document),
@@ -236,6 +236,36 @@ if (choice === "pilot") {
 }
 const plan = join(dir, "selection.json");
 assert(!existsSync(plan), "never replace an existing selection");
+const quota = choice === "confirm" ? 8 : 16;
+let population = docs.length;
+if (choice === "confirm") {
+  // The original, ordered reserve is the whole sampling frame for this check.
+  const first = loadSelection("field");
+  const remaining = new Set(first.reserve.map((r) => r.id));
+  population = remaining.size;
+  assert.equal(population, 9282);
+  for (const v of [...first.samples, ...first.excluded]) all.add(v.sha256);
+  selection.excluded = [];
+  const held = first.reserve.filter((v) => v.fmt === "xlsx");
+  for (let i = 0; i < bands.length; i++) {
+    const candidates = bands[i].filter((s) => remaining.has(s.id)).sort(ordinal);
+    const { fmt, band } = candidates[0];
+    assert.deepEqual(
+      candidates.map((v) => [v.id, v.sha256]),
+      first.reserve.filter((v) => v.fmt === fmt && v.band === band).map((v) => [v.id, v.sha256]),
+    );
+    if (fmt === "xlsx") {
+      const csv = held.filter((v) => v.band === band).slice(0, 16);
+      assert.equal(csv.length, 16);
+      for (const sample of csv) {
+        selection.excluded.push({ ...sample, reason: "csv-holdout" });
+        all.add(sample.sha256);
+      }
+      candidates.splice(0, csv.length);
+    }
+    bands[i] = candidates;
+  }
+}
 const ranks = join(dir, "ranked-inputs.json");
 const ids = bands.map((b) => b.sort(ordinal).map((s) => s.id));
 if (existsSync(ranks)) assert.equal(jsonHash(JSON.parse(readFileSync(ranks, "utf8"))), jsonHash(ids));
@@ -243,7 +273,7 @@ else save(ranks, ids);
 for (const list of bands) {
   const start = selection.samples.length;
   for (let p = 0; p < list.length;) {
-    const n = Math.min(3, 16 - (selection.samples.length - start));
+    const n = Math.min(3, quota - (selection.samples.length - start));
     if (!n) {
       for (const { id, fmt, sha256, source, band } of list.slice(p))
         selection.reserve.push({ id, fmt, sha256, source, band, reason: "quota" });
@@ -277,7 +307,7 @@ for (const list of bands) {
     }
   }
   const got = selection.samples.length - start;
-  if (got !== 16) selection.gaps.push(list[0].fmt + " " + list[0].band + " missing " + (16 - got));
+  if (got !== quota) selection.gaps.push(list[0].fmt + " " + list[0].band + " missing " + (quota - got));
   console.log(
     new Date().toISOString(),
     list[0].fmt,
@@ -289,8 +319,8 @@ for (const list of bands) {
   );
 }
 const selected = [...selection.samples, ...selection.excluded, ...selection.reserve];
-assert.equal(selected.length, docs.length);
-assert.equal(new Set(selected.map((s) => s.id)).size, docs.length);
+assert.equal(selected.length, population);
+assert.equal(new Set(selected.map((s) => s.id)).size, population);
 save(plan, selection);
 console.log(
   "Selected",

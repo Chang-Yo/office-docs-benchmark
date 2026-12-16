@@ -68,7 +68,8 @@ type Parameters = {
 const now = () => new Date().toISOString();
 const separation = (host: Machine) => ({ ...host, frameMs: [] });
 const fingerprint = (p: Parameters) => (p.pilot ? jsonHash(components()) : verifyFrozen());
-const referencePath = (p: Parameters) => (p.suite === "field" ? fieldCache(p.cache) : p.office);
+const referencePath = (p: Parameters) =>
+  p.suite === "field" || p.suite === "confirm" ? fieldCache(p.cache) : p.office;
 const makePlan = (p: Parameters, samples: Sample[], host: Machine): Plan => ({
   schema: 2,
   started: now(),
@@ -81,7 +82,9 @@ const makePlan = (p: Parameters, samples: Sample[], host: Machine): Plan => ({
   libraries: roster(samples, p.libraries, p.lite),
   host,
   ...(p.office ? { privateReference: folderHash(p.office) } : {}),
-  ...(p.suite === "field" ? { publicReference: referenceHashes(samples, p.cache) } : {}),
+  ...(p.suite === "field" || p.suite === "confirm"
+    ? { publicReference: referenceHashes(samples, p.cache) }
+    : {}),
 });
 export const planFiles = ["plan.json", "records.jsonl", "references.jsonl", "events.jsonl"];
 function saveRaw(out: string) {
@@ -96,20 +99,29 @@ export function loadRaw(out: string) {
   const refs = lines<ReferenceLog>(join(out, "references.jsonl"));
   return { plan, trials, refs };
 }
-async function snapshot(room: Room) {
+export async function snapshot(room: Room) {
   const b = await room.page.screenshot({
     animations: "disabled",
     caret: "hide",
     timeout: 5000,
-    clip: { x: 0, y: 0, width: 800, height: 600 },
   });
   const png = PNG.sync.read(b);
   const px = png.data;
-  let count = 0;
-  for (let i = 4; i < px.length; i += 4)
-    if (Math.max(Math.abs(px[i] - px[0]), Math.abs(px[i + 1] - px[1]), Math.abs(px[i + 2] - px[2])) > 20)
-      count++;
-  return count;
+  assert.deepEqual(room.page.viewportSize(), { width: png.width, height: png.height });
+  assert(png.width >= 800 && png.height >= 600);
+  // Same instant, two regions. Pixels outside the original corner may carry
+  // all the contrast. Neither count identifies readable text.
+  let ink = 0,
+    viewportInk = 0;
+  for (let y = 0; y < png.height; y++) {
+    for (let x = 0, i = 4 * y * png.width; x < png.width; x++, i += 4) {
+      if (Math.max(Math.abs(px[i] - px[0]), Math.abs(px[i + 1] - px[1]), Math.abs(px[i + 2] - px[2])) <= 20)
+        continue;
+      viewportInk++;
+      if (x < 800 && y < 600) ink++;
+    }
+  }
+  return { ink, viewportInk };
 }
 async function references(p: Parameters, plan: Plan, events: string) {
   const ledger = join(p.out, "references.jsonl");
@@ -271,9 +283,7 @@ export async function run(p: Parameters) {
           // Screen evidence is collected on the untimed quality run only.
           stage = "snapshot";
           try {
-            const ink = await snapshot(room);
-            row.coverage ??= { units: 0, tokens: 0, images: 0 };
-            row.coverage.ink = ink;
+            row.coverage = { units: 0, tokens: 0, images: 0, ...(await snapshot(room)) };
           } catch {
             log(events, { time: now(), event: "snapshot-unavailable", index: task.index });
           }

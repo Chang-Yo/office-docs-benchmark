@@ -39,6 +39,7 @@ export type Group =
   | "revisit"
   | "holdout"
   | "field"
+  | "confirm"
   | "archive"
   | "landing"
   | "projects"
@@ -108,6 +109,7 @@ export const spreadsheetText = (raw: string) =>
     .replace(/\r\n?/g, "\n")
     .replace(/_x([a-fA-F0-9]{4})_/g, (_, hex: string) => String.fromCharCode(parseInt(hex, 16)));
 export type Sheet = {
+  visibleTab?: number;
   origin?: string;
   name: string;
   path: string;
@@ -291,13 +293,16 @@ export async function inspect(bytes: Buffer, fmt: Format, checkOnly = false) {
   parse(xml(main.replace("/", "/_rels/") + ".rels"), (n, a) => {
     if (n === "Relationship") paths.set(a.Id, posix.resolve("/" + posix.dirname(main), a.Target).slice(1));
   });
-  const refs: { path: string; name: string }[] = [];
+  const refs: { path: string; name: string; visibleTab: number }[] = [];
+  let visibleTab = 0;
   parse(body, (n, a) => {
     if (n !== (fmt === "xlsx" ? "sheet" : "sldId") || (a.state && a.state !== "visible")) return;
+    // Count visible tabs even when the target is a chart sheet and has no data grid.
+    visibleTab++;
     const rid = Object.entries(a).find(([k]) => k.endsWith(":id"))?.[1];
     const path = rid ? paths.get(rid) : undefined;
     if (!path || !parts.has(path)) return;
-    refs.push({ path, name: a.name ?? "" });
+    refs.push({ path, name: a.name ?? "", visibleTab });
   });
   if (fmt === "pptx") {
     for (const { path } of refs) {
@@ -353,8 +358,17 @@ export async function inspect(bytes: Buffer, fmt: Format, checkOnly = false) {
       },
     );
   }
-  for (const { path, name } of refs) {
-    const sheet: Sheet = { name, path, cells: [], hiddenRows: [], hiddenCols: [], merges: [], outside: 0 };
+  for (const { path, name, visibleTab } of refs) {
+    const sheet: Sheet = {
+      name,
+      path,
+      visibleTab,
+      cells: [],
+      hiddenRows: [],
+      hiddenCols: [],
+      merges: [],
+      outside: 0,
+    };
     let c: SourceCell | undefined;
     // The report states the address limits. Do not parse megabytes outside the observed area twice.
     let sheetXml = xml(path);

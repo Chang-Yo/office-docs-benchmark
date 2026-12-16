@@ -23,6 +23,7 @@ const groupNames: Record<string, string> = {
   revisit: "重访",
   holdout: "新留出",
   field: "独立 Office 导出验证",
+  confirm: "未参与修正的独立验证",
   archive: "历史样本",
   landing: "发布页重取",
   projects: "原项目测试文件",
@@ -76,6 +77,8 @@ export function markdown(raw: Raw, data: Findings) {
     "单元格差异前 12 个地址逐项列出，后续按缺失或不同分组，以逗号分隔。来源与辅助参照的区别见 references.jsonl，not-labelled 表示辅助参照缺表名。",
     "",
     "每个文件等权。↓ 越小越好，↑ 越大越好。时间取文件内中位数，计时结束点不同，不能互换。波动为绝对离差的中位数，组内先按文件计算再取中位数。每项列出最多五个最差文件。单项排名只在有效读数中生成。",
+    "",
+    "标为「诊断」的行只列数值高低。初始标签同名率描述打开的位置。工作簿保存的活动标签可能另有指定。异常输入的拒绝也可能符合预期。这两项均按低值在前排列，A 优和 B 优只表示相应读数较高。",
     "",
     "对比中差值等于 A 减 B，pp 表示百分点。区间按文件配对重抽 2,000 次，只描述本组样本。速度行的联合数、近似数、取舍数分别表示还有主质量读数、主质量差在预设带内、速度与主质量方向冲突的文件数。只有完整的逐文件记录才能定位具体条件。",
     "",
@@ -144,7 +147,7 @@ export function markdown(raw: Raw, data: Findings) {
           list.push(
             "|" +
               [
-                title(k) + (lower(k) ? " ↓" : " ↑"),
+                title(k) + (k === "initialSheet" || sec.group === "bad" ? " 诊断" : lower(k) ? " ↓" : " ↑"),
                 formatted(k, v.mean),
                 formatted(k, v.median),
                 v.n + "/" + v.planned,
@@ -172,7 +175,7 @@ export function markdown(raw: Raw, data: Findings) {
           list.push(
             "|" +
               [
-                title(k) + (lower(k) ? " ↓" : " ↑"),
+                title(k) + (k === "initialSheet" || sec.group === "bad" ? " 诊断" : lower(k) ? " ↓" : " ↑"),
                 v.n + "/" + v.all,
                 !v.n ? emptyPair : formatted(k, v.meanAminusB, true),
                 v.ci ? v.ci.map((x) => formatted(k, x, true)).join(" … ") : "—",
@@ -276,7 +279,7 @@ function verifyPlan(p: Plan) {
     p.samples,
     selection.samples.filter((s) => !!p.libraries[s.fmt]),
   );
-  if (p.suite === "field") {
+  if (p.suite === "field" || p.suite === "confirm") {
     assert.equal(
       p.publicReference,
       jsonHash(p.samples.map((s) => [s.id, s.officeExport!.sha256, s.officeExport!.products])),
@@ -341,7 +344,7 @@ export function comparison(before: string, after: string, mode: "reproduce" | "v
   const parts = [
     "# " + mode,
     "",
-    "文件以编号和轮次配对。改善与恶化仅表示该项读数变化方向。计时差仍受运行环境影响。不可比项保留，未按持平处理。",
+    "文件以编号和轮次配对。改善与恶化仅表示该项读数变化方向。初始标签同名率与异常输入完成率的增减都不代表优劣。计时差仍受运行环境影响。不可比项保留，未按持平处理。",
     "",
     delta.summary.unique +
       " 份文件 / " +

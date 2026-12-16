@@ -52,8 +52,8 @@ export async function truth(s: Sample, b: Buffer, archiveOffice?: string) {
   const source = await inspect(b, fmt);
   const known = original(s),
     office = known || !!archiveOffice;
-  if (archiveOffice) assert(s.group === "archive" || s.group === "field");
-  if (s.group === "field") assert(archiveOffice && s.officeExport);
+  if (archiveOffice) assert(s.group === "archive" || s.group === "field" || s.group === "confirm");
+  if (s.group === "field" || s.group === "confirm") assert(archiveOffice && s.officeExport);
   const prefix = known ? join(here, "refs", s.id) : archiveOffice ? join(archiveOffice, s.sha256) : undefined;
   const out: Truth = {
     fmt,
@@ -73,7 +73,7 @@ export async function truth(s: Sample, b: Buffer, archiveOffice?: string) {
     if (prefix) {
       const data = read<ExcelDump | ExcelDump[]>(prefix + ".cells.json");
       out.sheets = Array.isArray(data) ? data : [data];
-      if (s.group === "field") {
+      if (s.group === "field" || s.group === "confirm") {
         assert.equal(out.sheets.length, Math.min(2, source.sheets.length));
         assert(out.sheets.every((sh, i) => sh.sheet === source.sheets[i].name));
         const ref = s.officeExport!;
@@ -134,6 +134,12 @@ export const description = (t: Truth) => ({
   beyond: t.source.sheets.map((s) => s.outside > 0),
   office: t.office,
   exportType: t.exportType,
+  gridTabs:
+    t.fmt === "xlsx"
+      ? t.source.sheets
+          .slice(0, 2)
+          .map((s) => ({ position: s.visibleTab, edgeSpace: s.name.trim() !== s.name }))
+      : undefined,
   anchors: t.anchors,
   selectionAnchors: t.selectionAnchors,
   csvOrigins: t.anchors ? t.source.sheets.slice(0, 2).map((s) => s.origin ?? "A1") : undefined,
@@ -155,7 +161,7 @@ export type DualCheck = {
   independent?: string;
 };
 export async function crossReference(browser: Browser, b: Buffer, t: Truth): Promise<DualCheck> {
-  const scope = "body t / visible slide t / visible sheets A1:AX200 incl. formulas";
+  const scope = "body t / visible slide t / visible worksheet tab positions and A1:AX200 incl. formulas";
 
   const { page, context } = await pageFor(browser, { width: 1280, height: 900 });
   try {
@@ -193,7 +199,12 @@ export async function crossReference(browser: Browser, b: Buffer, t: Truth): Pro
           };
         };
         const pages: string[] = [];
-        const sheets: { name: string; origin?: string; cells: [string, string, string, boolean][] }[] = [];
+        const sheets: {
+          name: string;
+          visibleTab: number;
+          origin?: string;
+          cells: [string, string, string, boolean][];
+        }[] = [];
         if (fmt === "docx") {
           const body = nodes(await parse("word/document.xml"), "body")[0];
           pages.push(
@@ -222,8 +233,10 @@ export async function crossReference(browser: Browser, b: Buffer, t: Truth): Pro
           const shared = zip.file("xl/sharedStrings.xml")
             ? nodes(await parse("xl/sharedStrings.xml"), "si").map(texts)
             : [];
+          let visibleTab = 0;
           for (const ref of nodes(book, "sheet")) {
             if (!["visible", ""].includes(ref.getAttribute("state") ?? "")) continue;
+            visibleTab++;
             const sheet = await parse(resolve(ref));
             if (sheet.documentElement.localName !== "worksheet") continue;
             const cells: [string, string, string, boolean][] = [];
@@ -239,6 +252,7 @@ export async function crossReference(browser: Browser, b: Buffer, t: Truth): Pro
             }
             sheets.push({
               name: ref.getAttribute("name") ?? "",
+              visibleTab,
               origin: nodes(sheet, "dimension")[0]?.getAttribute("ref")?.split(":")[0],
               cells,
             });
@@ -253,6 +267,7 @@ export async function crossReference(browser: Browser, b: Buffer, t: Truth): Pro
       pages: t.fmt === "docx" ? [source.paragraphs.join("")] : source.slides,
       sheets: source.sheets.map((s) => ({
         name: s.name,
+        visibleTab: s.visibleTab,
         origin: s.origin,
         cells: s.cells.map((c) => [c.addr, c.type, c.raw, c.formula]),
       })),
@@ -287,6 +302,7 @@ export async function grade(page: Page, d: Declaration, t: Truth) {
     tabs?: number;
     initialMatch?: boolean;
     ink?: number;
+    viewportInk?: number;
   } = {
     units: observed.frames.length,
     tokens: observed.tokens.length,
@@ -297,7 +313,7 @@ export async function grade(page: Page, d: Declaration, t: Truth) {
     coverage.draws = observed.draws.length;
     coverage.tabs = observed.tabs.length;
     const initial = observed.sheet;
-    coverage.initialMatch = initial === t.source.sheets[0].name;
+    if (initial !== null) coverage.initialMatch = initial === t.source.sheets[0].name;
     const firstTwo: Grid[] = [];
     for (const [ordinal, sh] of t.source.sheets.slice(0, 2).entries()) {
       let grid = noGrid;
@@ -305,7 +321,7 @@ export async function grade(page: Page, d: Declaration, t: Truth) {
         const view =
           ordinal === 0 && initial === sh.name
             ? observed
-            : (await selectSheet(page, d, sh.name, ordinal))
+            : (await selectSheet(page, d, sh.name))
               ? await extractPage(page, d)
               : undefined;
         if (view?.sheet === sh.name) grid = gridOf(view, d.mode === "canvas");

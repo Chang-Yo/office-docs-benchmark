@@ -114,12 +114,22 @@ function browse(orient: typeof relativeTo) {
     summary.replaceChildren();
     body.replaceChildren();
     head.replaceChildren();
-    get("direction").textContent = (info.low ? "↓ 越小越好" : "↑ 越大越好") + " · 各文件等权";
+    const diagnostic = k === "initialSheet" || group.group === "bad";
+    get("direction").textContent = diagnostic
+      ? "仅作记录 · 各文件等权"
+      : (info.low ? "↓ 越小越好" : "↑ 越大越好") + " · 各文件等权";
     get("basis").textContent =
+      (k === "initialSheet"
+        ? "同名率只说明初始位置。保存时的活动标签可能不同。"
+        : group.group === "bad"
+          ? "拒绝异常文件可能符合预期。完成率不能评价异常处理优劣。"
+          : "") +
       "本组主读数为 " +
       data.keys[group.main].text +
       "。" +
-      (group.group === "field" && group.fmt === "xlsx" ? "此组 Excel 参照仅为工作表 CSV 导出文字。" : "");
+      ((group.group === "field" || group.group === "confirm") && group.fmt === "xlsx"
+        ? "此组 Excel 参照仅为工作表 CSV 导出文字。"
+        : "");
     for (const e of m.engines) {
       const v = e.metrics[k];
       const panel = el("article");
@@ -143,7 +153,11 @@ function browse(orient: typeof relativeTo) {
         panel.append(el("small", "文件间典型差异 " + display(k, v.betweenFileMAD)));
       const first = v.worst[0];
       if (first) {
-        const btn = el("button", "最差 " + first.id + " · " + display(k, first.value) + "  ↗", "link");
+        const btn = el(
+          "button",
+          (diagnostic ? "最低读数 " : "最差 ") + first.id + " · " + display(k, first.value) + "  ↗",
+          "link",
+        );
         btn.onclick = () => details(first.id, e.name);
         panel.append(btn);
       }
@@ -179,7 +193,14 @@ function browse(orient: typeof relativeTo) {
                 .join(" … "),
           ),
         );
-      if (q.n) v.append(el("small", "左优 / 近似 / 右优 " + [q.aWins, q.same, q.bWins].join(" / ")));
+      if (q.n)
+        v.append(
+          el(
+            "small",
+            (diagnostic ? "左高 / 近似 / 右高 " : "左优 / 近似 / 右优 ") +
+              [q.aWins, q.same, q.bWins].join(" / "),
+          ),
+        );
       const note = group.sensitivity.find((x) => x.a === p.a && x.b === p.b)?.tests.find((x) => x.key === k);
       if (note)
         v.append(

@@ -1,9 +1,12 @@
 // Independent checks for the ordinary and sensitivity intervals. No production scoring helpers.
 import { strict as assert } from "node:assert";
 import type { Findings } from "../standard/analysis.ts";
-import type { withoutRepeats } from "./reconcile.ts";
+import type { sourceSensitivity } from "./reconcile.ts";
 
-export function verifyStatistics({ files, summary }: Findings, cuts: ReturnType<typeof withoutRepeats> = []) {
+export function verifyStatistics(
+  { files, summary }: Findings,
+  cuts: ReturnType<typeof sourceSensitivity> = [],
+) {
   // Generate the declared sample indices with unsigned integer arithmetic.
   // One index always selects both participants of one file. All equal sample sizes reuse the same draw.
   const draws = new Map<number, Uint16Array>();
@@ -164,11 +167,11 @@ export function verifyStatistics({ files, summary }: Findings, cuts: ReturnType<
       };
       checkConditions(tests, ids);
       if (cut) {
-        const repeated = new Set(cut.repeated.flat());
+        const omitted = new Set([...cut.repeated.flat(), ...cut.specialTabs]);
         const alternative = cut.tests.filter((t) => t.a === a && t.b === b);
         checkConditions(
           alternative,
-          ids.filter((id) => !repeated.has(id)),
+          ids.filter((id) => !omitted.has(id)),
         );
         for (const t of alternative) {
           const first = tests.find((v) => v.key === t.key)!;

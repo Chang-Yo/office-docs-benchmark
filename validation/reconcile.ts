@@ -30,11 +30,16 @@ const load = (dir: string) => {
   return { raw, summary, files, receipt, attempts, events };
 };
 // Repeated extracted fields may occur even when source bytes and exported pages differ.
-// Keep those inputs in every main table. Omit whole repeated sets only in this second check.
-export function withoutRepeats(
+// Keep every input in the main tables. In the extra check, omit the whole set of
+// duplicates and the files where tab identification may affect grid comparisons.
+export function sourceSensitivity(
   section: Findings["summary"]["sections"][number],
   files: FileRow[],
-  fields: { id: string; cross: { reference?: string } }[],
+  fields: {
+    id: string;
+    cross: { reference?: string };
+    expected?: { gridTabs?: { position?: number; edgeSpace: boolean }[] };
+  }[],
 ) {
   if (!section.sensitivity.length) return [];
   const { fmt, group, main } = section;
@@ -49,8 +54,17 @@ export function withoutRepeats(
     map.set(cross.reference, rows);
   }
   const repeated = [...map.values()].filter((v) => v.length > 1).map((v) => v.sort());
-  if (!repeated.length) return [];
-  const excluded = new Set(repeated.flat());
+  const specialTabs = fields
+    .filter(
+      ({ id, expected }) =>
+        fmt === "xlsx" &&
+        ids.has(id) &&
+        expected?.gridTabs?.some((t, i) => t.edgeSpace || t.position !== i + 1),
+    )
+    .map((v) => v.id)
+    .sort();
+  const excluded = new Set([...repeated.flat(), ...specialTabs]);
+  if (!excluded.size) return [];
   const subset = current.filter((v) => !excluded.has(v.id));
   const tests = section.sensitivity.flatMap(({ a, b, tests }) => {
     const checked = pairedConditions(
@@ -75,7 +89,7 @@ export function withoutRepeats(
       return { a, b, ...trial, persists };
     });
   });
-  return [{ fmt, group, repeated, tests }];
+  return [{ fmt, group, repeated, specialTabs, tests }];
 }
 export function reconcile(a: ReturnType<typeof load>, b: ReturnType<typeof load>) {
   assert.notEqual(a.raw.plan.started, b.raw.plan.started, "The two runs must be different");
@@ -182,7 +196,7 @@ export function reconcile(a: ReturnType<typeof load>, b: ReturnType<typeof load>
     ];
   });
   const sourceChecks = [a, b].map((r) =>
-    r.summary.sections.flatMap((s) => withoutRepeats(s, r.files, r.raw.refs)),
+    r.summary.sections.flatMap((s) => sourceSensitivity(s, r.files, r.raw.refs)),
   );
   for (const [i, run] of [a, b].entries()) {
     if (sourceChecks[i].length) verifyStatistics(run, sourceChecks[i]);
@@ -256,7 +270,7 @@ export function reconcile(a: ReturnType<typeof load>, b: ReturnType<typeof load>
             cut.some((t) => !t.persists) ||
             jsonHash(cut[0].ids) !== jsonHash(cut[1].ids)
           )
-            reasons.push("repeated-fields");
+            reasons.push(probes.some((c) => c.specialTabs.length) ? "tab-scope" : "repeated-fields");
         }
         if (reasons.length) {
           withdrawn.push({

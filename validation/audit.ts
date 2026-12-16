@@ -51,10 +51,27 @@ const firstEvent = Date.parse(events[0].time);
 const lastEvent = Date.parse(end.time);
 const finished = Date.parse(read<{ finished: string }>(join(dir, "raw.sha256.json")).finished);
 assert(Date.parse(plan.started) <= firstEvent && firstEvent < lastEvent && lastEvent <= finished);
+const missedSnapshots = new Set(events.filter((e) => e.event === "snapshot-unavailable").map((e) => e.index));
+const corners: number[] = [],
+  screens: number[] = [];
 for (const t of trials) {
   const at = Date.parse(t.time);
   assert(firstEvent <= at && at <= lastEvent, "attempt outside the declared run " + t.index);
+  if (t.stage !== "quality" || !["ok", "blank"].includes(t.trace.status)) continue;
+  if (missedSnapshots.has(t.index)) {
+    assert(t.coverage?.ink === undefined && t.coverage?.viewportInk === undefined);
+    continue;
+  }
+  const { ink, viewportInk } = t.coverage ?? {};
+  const limit = t.round === 3 ? 900 * 720 : 1280 * 900;
+  assert(ink !== undefined && viewportInk !== undefined);
+  assert(Number.isInteger(ink) && Number.isInteger(viewportInk) && ink >= 0 && ink < 800 * 600);
+  assert(ink <= viewportInk && viewportInk - ink <= limit - 800 * 600);
+  if (t.trace.status === "ok" && !ink) corners.push(t.index);
+  if (t.trace.status === "ok" && !viewportInk) screens.push(t.index);
 }
+assert.deepEqual(data.audit.cornerWithNoContrast, corners);
+assert.deepEqual(data.audit.screenWithNoContrast, screens);
 for (const event of events) {
   const at = Date.parse(event.time);
   assert(firstEvent <= at && at <= lastEvent, "event outside the declared run");
@@ -150,6 +167,12 @@ for (const row of rows) {
       assert.equal(p.state, q.state);
       assert.equal(p.value, q.state === "measured" ? q.pass / q.total : null);
       if (q.state !== "measured") assert.equal(p.reason, q.reason);
+      if (k === "initialSheet") {
+        if (q.state === "measured") {
+          assert.equal(q.total, 1);
+          assert.equal(last.coverage?.initialMatch, q.pass === 1);
+        } else if (q.reason === "tab-not-found") assert.equal(last.coverage?.initialMatch, undefined);
+      }
       if (
         row.fmt === "xlsx" &&
         q.state === "measured" &&
@@ -213,16 +236,26 @@ for (const t of trials) {
       } else assert.equal(l.total, r.total, event);
       if (l.value > r.value) mark(event, { [a]: [l.pass, l.total], [b]: [r.pass, r.total] });
     }
-    if (t.coverage?.ink === 0) mark("signal-on-uniform-frame", 0);
+    if (t.coverage?.ink === 0)
+      mark(
+        t.coverage.viewportInk === 0 ? "signal-without-viewport-contrast" : "contrast-only-outside-corner",
+        t.coverage.viewportInk,
+      );
     for (const key of ["literalWindow", "displayWindow", "secondDisplay", "display"]) {
       const p = q[key];
       if (p?.state === "unmeasurable") mark("unmeasured-" + key, p.reason);
     }
   }
-  if (k === "blank" && t.coverage?.ink) mark("contrast-without-signal", t.coverage.ink);
+  if (k === "blank" && t.coverage?.viewportInk) mark("contrast-without-signal", t.coverage.viewportInk);
   if (k === "tool") faults.push(info);
   if (k === "blank" || t.coverage?.ink === 0)
-    blankEvents.push({ ...info, callback: trace.callback, first: trace.first, ink: t.coverage?.ink ?? null });
+    blankEvents.push({
+      ...info,
+      callback: trace.callback,
+      first: trace.first,
+      ink: t.coverage?.ink ?? null,
+      viewportInk: t.coverage?.viewportInk ?? null,
+    });
   if (trace.uncaught && trace.reason !== "uncaught") simultaneous.push({ ...info, uncaught: trace.uncaught });
   if (byId.get(t.id)!.group === "bad") {
     abnormal.push({
@@ -414,7 +447,21 @@ const csvChecks = refs.flatMap(({ id, expected }) => {
   });
 });
 const sameSource = new Map<string, string[]>();
+const specialTabs: string[] = [];
 for (const r of refs) {
+  if (byId.get(r.id)!.fmt === "xlsx") {
+    const tabs = r.expected.gridTabs;
+    assert(tabs && tabs.length >= 1 && tabs.length <= 2);
+    let previous = 0,
+      shift = false;
+    for (const t of tabs) {
+      assert(t.position && Number.isSafeInteger(t.position) && t.position > previous);
+      assert.equal(typeof t.edgeSpace, "boolean");
+      if (t.position - previous > 1 || t.edgeSpace) shift = true;
+      previous = t.position;
+    }
+    if (shift) specialTabs.push(r.id);
+  }
   const key = byId.get(r.id)!.fmt + "/" + r.cross.reference;
   const list = sameSource.get(key) ?? [];
   list.push(r.id);
@@ -445,6 +492,7 @@ const audit = {
   pairedPoints,
   verifiedIntervals,
   referenceConflicts: refs.filter((r) => r.cross.status !== "agree").map((r) => r.id),
+  specialTabs: specialTabs.sort(),
   unlabeledOrDifferentSheet: refs.flatMap((r) =>
     r.calibration?.sheet && r.calibration.sheet !== "agree" ? [{ id: r.id, label: r.calibration.sheet }] : [],
   ),

@@ -18,7 +18,7 @@ import {
 import { relativeTo } from "./view.ts";
 import { overview, type Observations, type Effect } from "../validation/overview.ts";
 import { verifyStatistics } from "../validation/statistics.ts";
-import { reconcile, withoutRepeats } from "../validation/reconcile.ts";
+import { reconcile, sourceSensitivity } from "../validation/reconcile.ts";
 import { gradeGrid, numberOnScreen, canvasGrid } from "./cells.ts";
 import { type Sample, emptySource, digest, jsonHash, save, log, type Sheet } from "./input.ts";
 import { schedule, environment, hashes, type Plan, type Trial } from "./plan.ts";
@@ -996,7 +996,7 @@ try {
     id,
     cross: { reference: digest(["D21", "D22", "P21"].includes(id) ? "same" : id) },
   }));
-  const subset = withoutRepeats(docSection, pairedFacts.files, controls);
+  const subset = sourceSensitivity(docSection, pairedFacts.files, controls);
   assert.deepEqual(subset[0].repeated, [["D21", "D22"]]);
   assert.equal(subset[0].tests.length, 13);
   for (const t of subset[0].tests) {
@@ -1006,7 +1006,7 @@ try {
       assert(t.cells.every((c) => c.delta === -1 && !c.clear && c.ci?.every((a) => a === -1)));
   }
   assert.deepEqual(
-    withoutRepeats(
+    sourceSensitivity(
       pairedFacts.summary.sections.find((s) => s.fmt === "pptx")!,
       pairedFacts.files,
       controls,
@@ -1021,7 +1021,7 @@ try {
     t.ids.push("D26", "D27");
     t.n += 2;
   }
-  const enlarged = withoutRepeats(
+  const enlarged = sourceSensitivity(
     expanded,
     [...pairedFacts.files, ...extraTwo],
     [...controls, ...["D26", "D27"].map((id) => ({ id, cross: { reference: digest(id) } }))],
@@ -1033,13 +1033,33 @@ try {
   const changedMembership = structuredClone(docSection);
   changedMembership.sensitivity[0].tests[0].ids.pop();
   rejects("unaccounted paired member during repeated-field check", () =>
-    withoutRepeats(changedMembership, pairedFacts.files, controls),
+    sourceSensitivity(changedMembership, pairedFacts.files, controls),
   );
   assert.equal(verifyStatistics(pairedFacts, subset).verifiedStability, 36 + 13);
   const badRetain = structuredClone(subset);
   badRetain[0].tests[0].persists = true;
   rejects("retaining an underpowered repeated-field check", () => verifyStatistics(pairedFacts, badRetain));
-  save(join(out, "repeats.json"), { purpose: "control", subset, enlarged });
+  const tabSubset = sourceSensitivity(
+    pairedFacts.summary.sections.find((s) => s.fmt === "xlsx")!,
+    pairedFacts.files,
+    controls.map((r) => ({
+      ...r,
+      expected: { gridTabs: [{ position: r.id === "X21" ? 2 : 1, edgeSpace: r.id === "X22" }] },
+    })),
+  );
+  assert.deepEqual(tabSubset[0].specialTabs, ["X21", "X22"]);
+  assert.deepEqual(tabSubset[0].repeated, []);
+  assert.equal(tabSubset[0].tests.length, 10);
+  for (const test of tabSubset[0].tests) {
+    assert.deepEqual(test.ids, ["X23", "X24", "X25"]);
+    assert.deepEqual([test.result, test.n, test.persists], ["insufficient", 3, false]);
+  }
+  assert.equal(verifyStatistics(pairedFacts, tabSubset).verifiedStability, 36 + 10);
+  const lostTab = structuredClone(tabSubset);
+  lostTab[0].specialTabs.pop();
+  rejects("missing chart or whitespace tab exclusion", () => verifyStatistics(pairedFacts, lostTab));
+  pass("Chart tabs and edge spaces require a second, independently checked comparison");
+  save(join(out, "repeats.json"), { purpose: "control", subset, enlarged, tabSubset });
   pass(
     "Omitting repeated fields keeps three insufficient, preserves five stable files and never drops a different format",
   );
@@ -1143,7 +1163,21 @@ try {
   );
   for (const [index, part] of reread.summary.sections.entries())
     assert.deepEqual(part.sensitivity[0].tests, pairedFacts.summary.sections[index].sensitivity[0].tests);
-  ledgerFiles(pairedRaw, "paired");
+  const pairedDir = ledgerFiles(pairedRaw, "paired");
+  const diagnostic = await browser.newPage({ viewport: { width: 390, height: 820 } });
+  await diagnostic.goto(pathToFileURL(join(pairedDir, "report.html")).href);
+  await diagnostic
+    .locator("#section")
+    .selectOption(String(pairedFacts.summary.sections.findIndex((s) => s.fmt === "xlsx")));
+  await diagnostic.locator("#metric").selectOption("initialSheet");
+  assert.match(await diagnostic.locator("#direction").innerText(), /仅作记录/);
+  assert.match(await diagnostic.locator("#basis").innerText(), /保存时的活动标签/);
+  assert.match(await diagnostic.locator("#pair").innerText(), /左高.*右高/);
+  assert.match(await diagnostic.locator("#summary").innerText(), /最低读数/);
+  await diagnostic.locator("#metric").selectOption("literalWindow");
+  assert.match(await diagnostic.locator("#direction").innerText(), /越大越好/);
+  await diagnostic.close();
+  pass("Tab-name agreement describes the starting position without treating it as a winner");
   pass(
     "All three formats, file-paired intervals and MAD, reversal, speed-quality tradeoff, name exchange and loss on every measure",
   );
@@ -1195,10 +1229,13 @@ try {
     ["X16", "xlsx", "data"],
     ["X17", "xlsx", "second"],
     ["X18", "xlsx", "initial"],
+    ["X19", "xlsx", "first-text"],
     ["P11", "pptx", "exact"],
     ["P12", "pptx", "replace"],
     ["P13", "pptx", "move"],
     ["P14", "pptx", "shrink"],
+    ["P15", "pptx", "extra-frame"],
+    ["P16", "pptx", "wide-frame"],
   ] as const;
   const cases: Sample[] = scenarios.map(([id, fmt, feature]) => ({
     id,
@@ -1289,7 +1326,7 @@ try {
               const amount = kind === "negative" ? "12.00" : kind === "decimals" ? "-12.0" : "-12.00";
               const badStyle = kind === "formatting";
               const stale = kind === "data";
-              const incorrect = i === 1 && kind === "second";
+              const incorrect = (i === 1 && kind === "second") || (i === 0 && kind === "first-text");
               host.innerHTML =
                 '<table class="grid" style="text-align:right;white-space:nowrap"><tbody>' +
                 '<tr><td colspan="' +
@@ -1330,6 +1367,12 @@ try {
               'px" src="data:image/png;base64,' +
               (kind === "replace" ? plain : black) +
               '"></section>';
+            if (kind === "extra-frame")
+              host.insertAdjacentHTML(
+                "beforeend",
+                '<section class="paper" style="width:100px;height:100px;background:white"></section>',
+              );
+            if (kind === "wide-frame") host.querySelector<HTMLElement>(".paper")!.style.width = "103px";
           }
         };
       },
@@ -1393,6 +1436,14 @@ try {
           known(q.secondDisplay, 5, 5);
           known(q.display, 6, 6);
         }
+        if (kind === "first-text") {
+          known(q.literal, 1, 2);
+          known(q.literalWindow, 0, 1);
+          known(q.display, 5, 6);
+          known(q.displayWindow, 4, 5);
+          known(q.secondLiteral, 1, 1);
+          known(q.secondDisplay, 5, 5);
+        }
         if (kind === "second") {
           known(q.initialSheet, 1, 1);
           known(q.literal, 2, 2);
@@ -1419,7 +1470,15 @@ try {
         known(q.size, Number(kind !== "shrink"), 1);
         known(q.bitmap, Number(kind !== "replace"), 1);
         known(q.crop20, Number(kind !== "replace"), 1);
-        known(q.picture, Number(kind === "exact"), 1);
+        known(q.picture, Number(["exact", "extra-frame", "wide-frame"].includes(kind)), 1);
+        known(q.pages, Number(kind !== "extra-frame"), 1);
+        known(q.aspect, Number(kind !== "wide-frame"), 1);
+        if (kind === "extra-frame") {
+          known(q.pixels40, 0, 10000);
+          assert.deepEqual(q.pages.state === "measured" && q.pages.detail, [
+            { at: "file", expected: 1, got: 2 },
+          ]);
+        }
         known(q.overlap, Number(kind !== "move"), 1);
       }
     }
@@ -1427,6 +1486,24 @@ try {
   }
   await scene.context.close();
   const exampleDir = ledgerFiles(examples, "real-controls");
+  // Every quality field must reach the report on at least one exact and one
+  // deviating observation in each round. Missing values cannot count for either.
+  const verifiedExamples = verifyReport(exampleDir);
+  const fields = new Set((["docx", "pptx", "xlsx"] as const).flatMap(keysFor));
+  assert.equal(fields.size, 45);
+  for (const round of [1, 2, 3]) {
+    const observed = verifiedExamples.trials.filter((t) => t.round === round && t.stage === "quality");
+    assert.equal(observed.length, 18);
+    for (const key of fields) {
+      const values = observed.flatMap((t) => {
+        const item = t.q?.[key];
+        return item?.state === "measured" ? [item.value] : [];
+      });
+      const exact = lower(key) ? 0 : 1;
+      assert(values.includes(exact) && values.some((v) => v !== exact), "missing contrast for " + key);
+    }
+  }
+  pass("All 45 quality fields have observed agreement and disagreement in every browser control round");
   const printed = readFileSync(join(exampleDir, "report.md"), "utf8");
   assert(printed.includes("P12 0.00%") && printed.includes("X12 83.33%") && printed.includes("D13 0.00%"));
   pass(

@@ -2,7 +2,9 @@
 
 在同一个浏览器里比较 DOCX、PPTX、XLSX 预览。可以单测一家，也可以在相同文件上配对比较。每份报告同时列出完成情况、时间、还原度和缺口。没有跨格式总分。
 
-**工具版本 1.1.0**。请以 [评测契约](PROTOCOL.md)、[验收标准](LEVELS.md)、[本次实验方案](standard/PLAN.md)、[原抽样记录](standard/SELECTION.md) 和 [新增真实样本登记](validation/FIELD-SELECTION.md) 为准。复核者应先独立测量再查看作者报告。公开代码、跑通控制检查或复算他人报告都不能单独证明等级。
+**工具版本 1.1.1**。请以 [评测契约](PROTOCOL.md)、[验收标准](LEVELS.md)、[本次实验方案](standard/PLAN.md)、[原抽样记录](standard/SELECTION.md) 和 [新增真实样本登记](validation/FIELD-SELECTION.md) 为准。复核者应先独立测量再查看作者报告。公开代码、跑通控制检查或复算他人报告都不能单独证明等级。
+
+1.1.0 因表名采集缺陷暂停正式结论。1.1.1 核验表名首尾空白和图表标签占位，区分初始打开与按名称选表，同时核对左上取样区和整个视口的像素对比。修正后全部重新测量。参阅[方案和变更记录](standard/PLAN.md)。
 
 ## 选择范围
 
@@ -21,19 +23,20 @@
 |重测历史公开链接|online|按原指纹重取的 57 份，使用可从原文件验证的字段|
 |补查旧清单发布页|landing|与 online 分开的 108 份，保留发布页、来源、语言及指纹|
 |检查外部 Office 导出|field|192 份公开文件，Word 与 PPT 对独立 PDF，Excel 对逐表 CSV|
+|检查未参与修正的真实文档|confirm|按[追加登记](validation/CONFIRM-SELECTION.md)从未试候补选入的另 96 份，参照办法与 field 相同，单独出表|
 |稳定性和异常输入|robust|3,580 份项目测试文件、360 份文本组合、30 份温和异常，分别报告|
 |本地研究|archive 或 corpus-open|历史 180 份清单含 online 和 landing，部分原件与参照仅本地可得。排除在公开复核之外|
 
-公开详细测量有 402 份不同文件，其中 378 份来自外部。robust 里有 3 个任务故意给已用文件指定错误类型，按字节去重后，公开两类合计 4,369 份不同内容。相同模板、重复测量、不同库和多张工作表都不能当作独立用户。第三方原件、截图和参照由运行者按上游条件自行获取和保管。
+公开详细测量有 498 份不同文件，其中 474 份来自外部。robust 里有 3 个任务故意给已用文件指定错误类型，按字节去重后，公开两类合计 4,465 份不同内容。相同模板、重复测量、不同库和多张工作表都不能当作独立用户。第三方原件、截图和参照由运行者按上游条件自行获取和保管。
 
 ## 安装与快速试用
 
-在 Windows 11 x64、Node 24.21.0、npm 11、Chrome for Testing 159.0.8154.59 无头模式正式复核。仅 field 的 PDF 转换和导出控制另需 Python，所有公开运行都无需安装桌面 Office。完整测量建议 32 GiB 内存，至少预留 8 GiB 空间。全量需数小时，同一设备串行运行。环境不同或试用其他版本请加 `--pilot`，按实际环境解释。
+在 Windows 11 x64、PowerShell 7.4 以上、Node 24.21.0、npm 11、Chrome for Testing 159.0.8154.59 无头模式正式复核。仅 field 与 confirm 的 PDF 转换和导出控制另需 Python，所有公开运行都无需安装桌面 Office。完整测量建议 32 GiB 内存，至少预留 8 GiB 空间。全量需数小时，同一设备串行运行。环境不同或试用其他版本请加 `--pilot`，按实际环境解释。
 
 下文使用 PowerShell。在空目录取单个标签，确认父目录没有预装的评测依赖、Office Lite 或作者的历史结果。每条命令成功后再执行下一条。Node 可能提示 TypeScript 类型擦除功能仍在试验中。
 
 ```powershell
-git clone --branch runner-1.1.0 --single-branch --depth 1 https://github.com/Chang-Yo/office-docs-benchmark.git odb
+git clone --branch runner-1.1.1 --single-branch --depth 1 https://github.com/Chang-Yo/office-docs-benchmark.git odb
 Set-Location odb
 git rev-parse HEAD
 node --version
@@ -49,7 +52,7 @@ node standard/cli.ts run --suite fixtures --pilot --ids "FD03,FP03,FX03" --out p
 node standard/cli.ts verify-report --out pilot
 ```
 
-在浏览器打开 `pilot/report.html`。选择格式与指标，点具体文件可以查看原始行号、时间和差异。若只测 Word，加 `--format docx`。多个库名在 PowerShell 里请用引号包住，例如 `--libs "docx-preview,vue-office"`。只测 Office Lite 则另装下面的可选包，使用 `--lite $lite --libs office-lite`。
+在浏览器打开 `pilot/report.html`。选择格式与指标，点具体文件可以查看原始行号、时间和差异。若只测 Word，把上面的 `--ids "FD03,FP03,FX03"` 改成 `--format docx --ids FD03`，并选用新的输出目录。多个库名在 PowerShell 里请用引号包住，例如 `--libs "docx-preview,vue-office"`。只测 Office Lite 则另装下面的可选包，使用 `--lite $lite --libs office-lite`。
 
 ### 单独测一个库
 
@@ -92,11 +95,12 @@ node validation/exports.ts reference-controls
 
 使用 CPython 3.12.10 x64 和 PyMuPDF 1.28.2 的 Windows 轮子。新开 PowerShell 时要重新设置 ODB_PYTHON。预期如下。
 
-- `controls/results.json` 列出 21 组检查与捕获的 24 个反例。包含输入遗漏、错误分类、分母、明细、汇总和报告篡改。交叉复核页用手写的三种结论检查筛选、反转和错误的方向标记。统计反例包括改坏区间端点与隐去时间反转。更换比较基准、名称互换、全程完成率及每项读数均落后由模拟记录检验，无需安装 Office Lite。
+- `controls/results.json` 列出 24 组检查与捕获的 25 个反例。包含输入遗漏、错误分类、分母、明细、汇总和报告篡改。交叉复核页用手写的三种结论检查筛选、反转和错误的方向标记。统计反例包括改坏区间端点与隐去时间反转。更换比较基准、名称互换、全程完成率及每项读数均落后由模拟记录检验，无需安装 Office Lite。
 - 在 `controls/capture/report.html` 选择“像素差 >40”，最差为 P03 的 80%，其后为 P02 的 20%、P01 的 1%。第二组包含零差异、缺测、未完成，共同可测数为零。paired 目录校验配对区间和第三轮方向反转。version-delta.json 展示改善、恶化、无明显变化、无法比较四种情况。
 - `controls/decisions.json` 用已知答案模拟两次运行。预期保留 4 项、撤回 23 项、9 项证据不足。只更改起始时间来冒充新测应被拒绝。这些数字只用于检查程序。
-- `controls/repeats.json` 检验相同源字段是否影响结论。去掉两份源字段相同的文件后，只剩三份时撤回稳定方向，剩五份且差异一致时保留。另一种格式的文件即使文字相同也不受影响。
-- `screen-controls/observations.json` 含 11 个画布观测和 5 个图像阈值案例。`reference-controls/results.json` 核对旋转 PDF、文字、图框、CSV 隐藏行列、换行、工作表和地址冲突。
+- `controls/real-controls` 共有 18 个浏览器控制和 486 个位置。每轮的 45 个质量字段都要同时测到完全匹配与存在差异。额外空白页 P15 的原页像素差仍为 0，页数应为 0/1。P16 的页数相同，宽高比应为 0/1。X19 改动首表 A1 的文字，窗口源文本为 0/1，第二张表仍为 1/1。
+- `controls/repeats.json` 检验相同源字段是否影响结论。去掉两份源字段相同的文件后，只剩三份时撤回稳定方向，剩五份且差异一致时保留。另一种格式的文件即使文字相同也不受影响。另有图表标签和表名空白两个情形。暂时去掉这两个工作簿后，十项比较均只有三份，不能宣布稳定。
+- `screen-controls/observations.json` 含 11 个画布观测、5 个图像阈值案例、7 个表名与定位检查和 4 个视口区域边界。`reference-controls/results.json` 核对旋转 PDF、文字、图框、CSV 隐藏行列、换行、工作表和地址冲突。
 
 ### 2. 无 Office Lite 环境下，先多库后单库
 
@@ -137,6 +141,10 @@ node --use-env-proxy standard/cli.ts prepare --suite field --cache cache
 node standard/cli.ts run --suite field --cache cache --lite $lite --out field
 node standard/cli.ts verify-report --out field
 node validation/audit.ts field audit-field
+node --use-env-proxy standard/cli.ts prepare --suite confirm --cache cache
+node standard/cli.ts run --suite confirm --cache cache --lite $lite --out confirm
+node standard/cli.ts verify-report --out confirm
+node validation/audit.ts confirm audit-confirm
 node --use-env-proxy standard/cli.ts prepare --suite robust --cache cache
 node standard/cli.ts run --suite robust --cache cache --lite $lite --out robust
 node standard/cli.ts verify-report --out robust
@@ -144,7 +152,9 @@ node validation/audit.ts robust audit-robust
 node --use-env-proxy standard/select-field.ts cache/csv-holdout validate-csv
 ```
 
-more、field、robust 各为 4,617、15,552、11,910 个位置。前六份报告一轮复核合计 39,369 个位置。最后一条命令另取预留的 64 份 Excel 作为参照定位检查，不运行库。结果见 cache/csv-holdout/csv-audit.json。独立复核还需比较地址检查的结果。另可用 `node --use-env-proxy standard/select-field.ts cache/frame enumerate` 仅核对扩展组候选索引，在新目录将 enumerate 改为 screen 可以审查完整选样。不得用后来可达的候选替换冻结清单。
+more、field、confirm、robust 各为 4,617、15,552、7,776、11,910 个位置。前七份报告一轮复核合计 47,145 个位置。最后一条命令另取预留的 64 份 Excel 作为参照定位检查，不运行库。结果见 cache/csv-holdout/csv-audit.json。独立复核还需比较地址检查的结果。另可用 `node --use-env-proxy standard/select-field.ts cache/frame enumerate` 仅核对扩展组候选索引，在新目录将 enumerate 改为 screen 可以审查原组完整选样，改为 confirm 可以另行审查追加抽样。不得用后来可达的候选替换冻结清单。
+
+`verify` 也会用 field 原候补清单检查 confirm 每一层的取得顺序、截止位置、留给 CSV 的 64 个编号、原件指纹及未试尾部。9,282 份中，新入选 96 份，64 份预留，另 23 份静态预检排除，仍有 9,099 份未试。`standard/sets/confirm.json` 中的 excluded 包含预留编号，合计 87 份。逐次取得和排除原因在首测包的 `logs/selection-confirm-screen-*.jsonl`，其中 119 次资格判定按顺序记录，64 个直接预留的编号未送检。
 
 如遇网络错误，保留 `cache/acquisition-*.jsonl` 并按原命令再次 prepare。已有文件仍检查指纹。上游内容变化、来源失效、校验或工具出错须记录缺口，禁止用同名其他文件补位。CSV 检查失败后另开目录保留每次尝试。中断的测量保留现有记录，在原命令附加 `--resume` 并说明原因。报告目录不能重复使用，不覆盖较差结果。
 
@@ -160,7 +170,7 @@ node standard/cli.ts verify-report --out landing
 node validation/audit.ts landing audit-landing
 ```
 
-这一组有 8,748 个计划位置，七份报告完整复核共 48,117 个。若发布页不再提供完整补充组，保留 acquisition-landing-*.jsonl 和缺口编号。只在该组无法重测时给后面的 study 命令附加 --missing-landing。输出会显式撤回整组复现结论。已经完成七份报告时不接受这个选项。
+这一组有 8,748 个计划位置，八份报告完整复核共 55,893 个。若发布页不再提供完整补充组，保留 acquisition-landing-*.jsonl 和缺口编号。只在该组无法重测时给后面的 study 命令附加 --missing-landing。输出会显式撤回整组复现结论。已经完成八份报告时不接受这个选项。
 
 如希望审查首次的 108 个候选，可另在空目录执行 `pwsh -NoProfile -File standard/landing.ps1 -Cache survey -Screen`，然后执行 `node standard/cli.ts screen-landing --cache survey --before (Get-Item survey/acquisition-landing-*.jsonl).FullName --out survey/check.json`。访问条件可能变化，调查只供另行诊断，不替换本轮清单。
 
@@ -177,10 +187,10 @@ node validation/audit.ts landing audit-landing
 |raw.sha256.json、sha256.json|原始和派生文件的完整性。verify-report 还会重新生成所有派生内容进行比对|
 |audit-组名/audit.json|另行核算分母、中位数、成对数量、差值区间、速度与质量取舍、稳定条件，定位失败、漏报风险、参照冲突和无法测量的文件|
 
-完成上述测量并记录所有缺口后，从[与标签对应的发布页](https://github.com/Chang-Yo/office-docs-benchmark/releases/tag/runner-1.1.0)取得首测结果。先核对 SHA-256 再解压。校验值能发现文件变化，需要同时信任其发布来源。执行以下命令时 author 目录应尚不存在。
+完成上述测量并记录所有缺口后，从[与标签对应的发布页](https://github.com/Chang-Yo/office-docs-benchmark/releases/tag/runner-1.1.1)取得首测结果。先核对 SHA-256 再解压。校验值能发现文件变化，需要同时信任其发布来源。执行以下命令时 author 目录应尚不存在。
 
 ```powershell
-$source = "https://github.com/Chang-Yo/office-docs-benchmark/releases/download/runner-1.1.0/Office-Docs-Benchmark-1.1.0-author.zip"
+$source = "https://github.com/Chang-Yo/office-docs-benchmark/releases/download/runner-1.1.1/Office-Docs-Benchmark-1.1.1-author.zip"
 Invoke-WebRequest -Uri $source -OutFile ../author.zip
 Invoke-WebRequest -Uri "$source.sha256" -OutFile ../author.zip.sha256
 if ((Get-FileHash ../author.zip).Hash -ne (Get-Content ../author.zip.sha256 -First 1).Split(" ")[0]) { throw "Author ZIP mismatch" }

@@ -524,8 +524,11 @@ export function analyze(raw: Raw) {
     failedIds: [...new Set(failedAttempts.map((r) => r.id))].sort(),
     callbackWithoutContent: raw.trials.filter((t) => t.trace.status === "blank" && t.trace.callback !== null)
       .length,
-    screenWithNoContrast: raw.trials
+    cornerWithNoContrast: raw.trials
       .filter((t) => t.trace.status === "ok" && t.coverage?.ink === 0)
+      .map((t) => t.index),
+    screenWithNoContrast: raw.trials
+      .filter((t) => t.trace.status === "ok" && t.coverage?.viewportInk === 0)
       .map((t) => t.index),
     betweenReaders: raw.refs.flatMap((r) =>
       !r.calibration

@@ -632,9 +632,13 @@ export type Observation = {
   tabs: string[];
   text: string[];
 };
+const tabSelector = (code: string) =>
+  code === "office-lite"
+    ? ".xl-tabs > button.xl-tab"
+    : ".x-spreadsheet-bottombar .x-spreadsheet-menu > li:not(:first-child)";
 export async function extractPage(page: Page, d: Declaration): Promise<Observation> {
   return page.evaluate(
-    async ({ selector, mode, code }) => {
+    async ({ selector, mode, code, tabSelector }) => {
       const w = window as unknown as Web;
       const source = "/extract.js";
       const lib = (w.extract ??= await import(source));
@@ -649,27 +653,13 @@ export async function extractPage(page: Page, d: Declaration): Promise<Observati
       const units = Array.from(host.querySelectorAll<HTMLElement>(selector));
       const cvs = units[0];
       const draws = cvs instanceof HTMLCanvasElement ? (w.drawings?.get(cvs) ?? []) : [];
-      const tabs =
-        code === "sheetjs"
-          ? (w.tabs ?? [])
-          : Array.from(
-              host.querySelectorAll(
-                code === "office-lite"
-                  ? ".xl-tab"
-                  : ".x-spreadsheet-bottombar .x-spreadsheet-menu > li:not(:first-child)",
-              ),
-              (e) => e.textContent?.trim() ?? "",
-            );
-      const sheet =
-        code === "sheetjs"
-          ? w.sheetName
-          : host
-              .querySelector(
-                code === "office-lite"
-                  ? ".xl-tab.on"
-                  : ".x-spreadsheet-bottombar .x-spreadsheet-menu > li.active",
-              )
-              ?.textContent?.trim();
+      // Surrounding spaces are part of an Excel sheet name. Compare the unmodified
+      // label exactly. A missing or ambiguous active tab gives no name evidence.
+      const nodes = !book || code === "sheetjs" ? [] : Array.from(host.querySelectorAll(tabSelector));
+      const tabs = code === "sheetjs" ? (w.tabs ?? []) : nodes.map((e) => e.textContent ?? "");
+      const active = nodes.filter((e) => e.classList.contains(code === "office-lite" ? "on" : "active"));
+      const title = code === "sheetjs" ? w.sheetName : active.length === 1 ? active[0].textContent : null;
+      const sheet = title && tabs.filter((name) => name === title).length === 1 ? title : null;
       const cells = mode === "cells" ? lib.extractCells(host, rule) : [];
       if (code === "sheetjs") {
         const td = Array.from(host.querySelectorAll<HTMLTableCellElement>("table tbody td"));
@@ -721,33 +711,30 @@ export async function extractPage(page: Page, d: Declaration): Promise<Observati
         text: book ? [] : units.map((e) => e.innerText),
       };
     },
-    { selector: d.selector, mode: d.mode, code: d.code },
+    { selector: d.selector, mode: d.mode, code: d.code, tabSelector: tabSelector(d.code) },
   );
 }
 
 // Use the workbook tab or public sheet selection API. Never click a document link.
-export async function selectSheet(page: Page, d: Declaration, target: string, ordinal: number) {
+export async function selectSheet(page: Page, d: Declaration, target: string) {
   const clicked = await page.evaluate(
-    async ({ code, target, ordinal }) => {
+    async ({ code, target, tabSelector }) => {
       const w = window as unknown as Web;
-      if (code === "sheetjs" && w.sheet && w.tabs?.[ordinal] === target) {
-        await w.sheet(ordinal);
-        return true;
-      }
-      if (code === "office-lite" && w.sheet) {
-        const i = Array.from(document.querySelectorAll("#host .xl-tabs > button.xl-tab")).findIndex(
-          (el) => el.textContent === target,
-        );
-        if (i < 0) return false;
+      // A chart sheet can precede a worksheet. The displayed tab index is
+      // therefore not necessarily the worksheet's ordinal in the source.
+      const nodes =
+        code === "sheetjs"
+          ? []
+          : Array.from(document.getElementById("host")!.querySelectorAll<HTMLElement>(tabSelector));
+      const tabs = code === "sheetjs" ? (w.tabs ?? []) : nodes.map((e) => e.textContent ?? "");
+      const i = tabs.indexOf(target);
+      if (!target || i < 0 || tabs.lastIndexOf(target) !== i) return false;
+      if ((code === "sheetjs" || code === "office-lite") && w.sheet) {
         await w.sheet(i);
         return true;
       }
       if (code === "vue-office") {
-        const li = Array.from(
-          document.querySelectorAll<HTMLElement>(
-            "#host .x-spreadsheet-bottombar .x-spreadsheet-menu > li:not(:first-child)",
-          ),
-        ).find((e) => e.textContent === target);
+        const li = nodes[i];
         if (!li || li.querySelector("a,button,form")) return false;
         for (const canvas of document.querySelectorAll<HTMLCanvasElement>("#host canvas.x-spreadsheet-table"))
           w.drawings?.delete(canvas);
@@ -756,7 +743,7 @@ export async function selectSheet(page: Page, d: Declaration, target: string, or
       }
       return false;
     },
-    { code: d.code, target, ordinal },
+    { code: d.code, target, tabSelector: tabSelector(d.code) },
   );
   if (clicked)
     await page.evaluate(async () => {

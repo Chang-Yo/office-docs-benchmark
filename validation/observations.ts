@@ -3,11 +3,22 @@ import { strict as assert } from "node:assert";
 import { mkdirSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { PNG } from "pngjs";
-import { declare, extractPage, install, launch, measure, pageFor, reset } from "../standard/browser.ts";
+import {
+  declare,
+  extractPage,
+  install,
+  launch,
+  measure,
+  pageFor,
+  reset,
+  selectSheet,
+  type Declaration,
+} from "../standard/browser.ts";
 import { emptySource, save, nameOf, type Sheet } from "../standard/input.ts";
 import { verifyFrozen, requirePublishedLibraries } from "../standard/plan.ts";
 import { canvasGrid } from "../standard/cells.ts";
 import { grade, type Truth } from "../standard/truth.ts";
+import { snapshot } from "../standard/run.ts";
 import { decodedPictures } from "../standard/visual.ts";
 import type { ExcelDump } from "../harness/shared.ts";
 
@@ -19,6 +30,7 @@ const [d] = declare("xlsx", ["vue-office"]);
 requirePublishedLibraries({ xlsx: [d] });
 const browser = await launch();
 const cases: unknown[] = [];
+const tabs: unknown[] = [];
 const started = new Date().toISOString();
 try {
   const room = await pageFor(browser, { width: 1280, height: 900 }, d);
@@ -173,6 +185,99 @@ try {
     for (const key of ["horizontal", "vertical", "alignment", "wrap"])
       assert.equal(q[key].state, "unmeasurable");
     cases.push({ kind, expected: { display, number, literal, negativeText }, readback, trace, coverage, q });
+    if (kind === "original") {
+      const name = " Ledger ";
+      await page.evaluate((value) => {
+        document.querySelector("#host li.active")!.textContent = value;
+      }, name);
+      const exact = await grade(page, d, {
+        ...ref,
+        source: { ...ref.source, sheets: [{ ...sheet, name }] },
+        sheets: [{ ...dump, sheet: name }],
+      });
+      const different = await grade(page, d, ref);
+      assert.equal(exact.coverage.initialMatch, true);
+      assert.equal(different.coverage.initialMatch, false);
+      await page.evaluate(() => document.querySelector("#host li.active")!.classList.remove("active"));
+      const unknown = await grade(page, d, ref);
+      assert.equal(unknown.q.initialSheet.state, "unmeasurable");
+      assert.equal(unknown.coverage.initialMatch, undefined);
+      const values = [
+        exact.q.initialSheet.value,
+        exact.q.displayWindow.value,
+        different.q.initialSheet.value,
+        different.q.displayWindow.state,
+        unknown.q.initialSheet.state,
+      ];
+      assert.deepEqual(values, [1, 1, 0, "unmeasurable", "unmeasurable"]);
+      tabs.push({ kind: "spaced-grid", values });
+    }
+  }
+  // These are hand-made tab strips. No actual third-party library or optional
+  // package participates in the following exact-name and ambiguity controls.
+  for (const code of ["vue-office", "office-lite", "sheetjs"]) {
+    const model: Declaration = {
+      ...d,
+      name: code,
+      code,
+      selector: code === "vue-office" ? d.selector : "table",
+      mode: code === "vue-office" ? "canvas" : "cells",
+    };
+    const labels = ["Chart", " Ledger", "Ledger ", "Ledger"];
+    for (const ambiguous of [false, true]) {
+      await reset(page);
+      await page.evaluate(
+        ({ code, titles }) => {
+          const host = document.getElementById("host")!;
+          const w = window as unknown as {
+            tabs: string[];
+            sheetName: string;
+            sheet: (i: number) => Promise<void>;
+          };
+          const selected = code === "office-lite" ? "on" : "active";
+          const api = code === "sheetjs";
+          w.tabs = titles;
+          if (code === "office-lite") host.innerHTML = '<div class="xl-tabs"></div>';
+          if (code === "vue-office")
+            host.innerHTML =
+              '<div class="x-spreadsheet-bottombar"><ul class="x-spreadsheet-menu"><li>+</li></ul></div>';
+          const pane = host.querySelector(".xl-tabs,.x-spreadsheet-menu");
+          const items = api
+            ? []
+            : titles.map((label, i) => {
+                const e = document.createElement(code === "office-lite" ? "button" : "li");
+                if (code === "office-lite") e.className = "xl-tab";
+                e.textContent = label;
+                e.onclick = () => {
+                  void w.sheet(i);
+                };
+                pane!.append(e);
+                return e;
+              });
+          w.sheet = async (i) => {
+            w.sheetName = titles[i];
+            items.forEach((e, j) => e.classList.toggle(selected, j === i));
+          };
+          return w.sheet(1);
+        },
+        { code, titles: ambiguous ? ["Chart", "Ledger", "Ledger"] : labels },
+      );
+      const read = async () => (await extractPage(page, model)).sheet;
+      if (ambiguous) {
+        const values = [await read(), await selectSheet(page, model, "Ledger")];
+        assert.deepEqual(values, [null, false]);
+        tabs.push({ kind: "duplicate", code, values });
+      } else {
+        const values = [await read()];
+        for (const label of ["Ledger ", "Ledger", " Ledger"]) {
+          assert.equal(await selectSheet(page, model, label), true);
+          values.push(await read());
+        }
+        assert.equal(await selectSheet(page, model, " Ledger "), false);
+        assert.deepEqual(values, [" Ledger", "Ledger ", "Ledger", " Ledger"]);
+        tabs.push({ kind: "exact", code, values });
+      }
+    }
   }
   const png = (count: number, delta: number) => {
     const img = new PNG({ width: 32, height: 32 });
@@ -203,6 +308,35 @@ try {
     assert.equal(value.value, pass);
     cases.push({ kind: "bitmap", changed, difference, pass, value });
   }
+  const contrast = [];
+  await reset(page);
+  for (const [x, y, red, corner, full] of [
+    [10, 10, 235, 0, 0],
+    [10, 10, 234, 100, 100],
+    [795, 595, 0, 25, 100],
+    [800, 600, 0, 0, 100],
+  ]) {
+    await page.evaluate(
+      ({ x, y, red }) => {
+        const host = document.getElementById("host")!;
+        host.style.background = "#fff";
+        const box = document.createElement("div");
+        box.style.cssText =
+          "position:absolute;width:10px;height:10px;left:" +
+          x +
+          "px;top:" +
+          y +
+          "px;background:rgb(" +
+          red +
+          ",255,255)";
+        host.replaceChildren(box);
+      },
+      { x, y, red },
+    );
+    const counts = await snapshot(room);
+    assert.deepEqual(counts, { ink: corner, viewportInk: full });
+    contrast.push({ x, y, red, ...counts });
+  }
   await room.context.close();
   assert.equal(verifyFrozen(), freeze);
   save(join(out, "observations.json"), {
@@ -211,6 +345,8 @@ try {
     finished: new Date().toISOString(),
     browser: browser.version(),
     cases,
+    tabs,
+    contrast,
   });
   console.log(
     "PASS",
@@ -218,6 +354,10 @@ try {
     "canvas controls,",
     cases.length - expectations.length,
     "bitmap boundaries",
+    tabs.length,
+    "tab observations",
+    contrast.length,
+    "viewport boundaries",
   );
 } finally {
   await browser.close();

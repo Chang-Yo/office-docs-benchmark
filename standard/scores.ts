@@ -82,7 +82,7 @@ export const labels: Record<string, string> = {
   "warm-callback-ms": "同页重开 · 接口回调",
   "warm-first-ms": "同页重开 · 视口信号",
   "warm-ready-ms": "同页重开 · 短暂稳定",
-  initialSheet: "初始表名",
+  initialSheet: "初始标签与首张可见数据表同名",
   literal: "源文本 AX200",
   literalWindow: "源文本 D8",
   secondLiteral: "表二源文本 D8",

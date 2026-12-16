@@ -6,7 +6,7 @@ import { join, resolve } from "node:path";
 import { root, read, digest, save, jsonHash } from "../standard/input.ts";
 import { hashes, verifyFrozen, loadSet, type Plan } from "../standard/plan.ts";
 import { lines } from "../standard/run.ts";
-import type { withoutRepeats } from "./reconcile.ts";
+import type { sourceSensitivity } from "./reconcile.ts";
 import { groupName, title, type Findings } from "../standard/analysis.ts";
 import { formatted, groupTitle, verifyReport } from "../standard/report.ts";
 import { overview, type Decisions, type Effect, type Observations } from "./overview.ts";
@@ -22,6 +22,7 @@ const coreTasks = [
   ["three", "core", 45, 3645],
   ["more", "online", 57, 4617],
   ["field", "field", 192, 15552],
+  ["confirm", "confirm", 96, 7776],
   ["robust", "robust", 3970, 11910],
 ] as const;
 const landing = loadSet("landing").samples;
@@ -63,8 +64,8 @@ function checkedReport(dir: string, name: string, preferred: string) {
 }
 function controls(dir: string) {
   const answers = read<{ tests: string[]; counterexamples: string[] }>(join(dir, "controls/results.json"));
-  assert.equal(answers.tests.length, 21);
-  assert.equal(answers.counterexamples.length, 24);
+  assert.equal(answers.tests.length, 24);
+  assert.equal(answers.counterexamples.length, 25);
   const decision = read<{
     purpose: string;
     source: string;
@@ -81,9 +82,24 @@ function controls(dir: string) {
     [accepted.length, withdrawn.length, insufficient.length, changedIds, auxiliaryDifferences, over],
     [4, 23, 9, ["D21"], 1, 3],
   );
-  const screen = read<{ freeze: string; cases: unknown[] }>(join(dir, "screen-controls/observations.json"));
+  const screen = read<{ freeze: string; cases: unknown[]; tabs: unknown[]; contrast: unknown[] }>(
+    join(dir, "screen-controls/observations.json"),
+  );
+  assert.deepEqual(screen.contrast, [
+    { x: 10, y: 10, red: 235, ink: 0, viewportInk: 0 },
+    { x: 10, y: 10, red: 234, ink: 100, viewportInk: 100 },
+    { x: 795, y: 595, red: 0, ink: 25, viewportInk: 100 },
+    { x: 800, y: 600, red: 0, ink: 0, viewportInk: 100 },
+  ]);
   assert.equal(screen.freeze, freeze);
   assert.equal(screen.cases.length, 16);
+  assert.deepEqual(screen.tabs, [
+    { kind: "spaced-grid", values: [1, 1, 0, "unmeasurable", "unmeasurable"] },
+    ...["vue-office", "office-lite", "sheetjs"].flatMap((code) => [
+      { kind: "exact", code, values: [" Ledger", "Ledger ", "Ledger", " Ledger"] },
+      { kind: "duplicate", code, values: [null, false] },
+    ]),
+  ]);
   const reference = read<{ words: number; boxes: number; version: string }>(
     join(dir, "reference-controls/results.json"),
   );
@@ -101,6 +117,7 @@ function controls(dir: string) {
   ]) {
     const raw = verifyReport(join(dir, "controls", name));
     assert.equal(raw.plan.purpose, "control");
+    if (name === "real-controls") assert.deepEqual([raw.plan.samples.length, raw.trials.length], [18, 486]);
   }
   return {
     tests: answers.tests,
@@ -259,6 +276,7 @@ const uniqueChecks = (name: string, dir: string, expected: string, count: number
     groupedAddresses: unknown[];
     csvChecks: { id: string; issue: string | null; current: { eligible: number; equal: number } }[];
     repeatedSourceFields: string[][];
+    specialTabs: string[];
     failuresByFile: Record<string, number[]>;
     metricPoints: number;
     pairedPoints: number;
@@ -268,6 +286,10 @@ const uniqueChecks = (name: string, dir: string, expected: string, count: number
   }>(join(dir, "audit-" + name, "audit.json"));
   assert.equal(check.report, fileHash(join(folder, "sha256.json")));
   assert.equal(check.freeze, freeze);
+  // A separate pass through the frozen workbook relationships found one
+  // chart-first input and two edge-space titles before this release was sealed.
+  if (name !== "confirm")
+    assert.deepEqual(check.specialTabs, name === "field" ? ["NX0189", "NX0679", "NX4456"] : []);
   assert.equal(Object.values(check.failuresByFile).flat().length, list.audit.failed);
   const start = Date.parse(plan.started);
   const end = Date.parse(read<{ finished: string }>(join(folder, "raw.sha256.json")).finished);
@@ -293,6 +315,7 @@ const uniqueChecks = (name: string, dir: string, expected: string, count: number
     verifiedIntervals: check.verifiedIntervals,
     verifiedStability: check.verifiedStability,
     repeatedSourceFields: check.repeatedSourceFields,
+    specialTabs: check.specialTabs,
     groupedAddresses: check.groupedAddresses.length,
     anchors: { sheets: check.csvChecks.length, issues: check.csvChecks.filter((v) => v.issue) },
   };
@@ -321,7 +344,7 @@ for (const [name, suite, count, positions] of tasks) {
     assert(last[i] <= r.start, "measurements not in declared order");
     last[i] = r.end;
   }
-  const primary = ["three", "more", "field", "landing"].includes(name);
+  const primary = ["three", "more", "field", "confirm", "landing"].includes(name);
   for (const v of a.plan.samples) {
     if (primary) qualityInputs.add(v.sha256);
     allInputs.add(v.sha256);
@@ -360,7 +383,7 @@ for (const [name, suite, count, positions] of tasks) {
       unavailable: number;
       timingExclusions: Record<string, number>;
       sameConfiguration: boolean;
-      sourceChecks: ReturnType<typeof withoutRepeats>[];
+      sourceChecks: ReturnType<typeof sourceSensitivity>[];
     }
   >(join(out, decision, "decision.json"));
   assert.equal(d.freeze, freeze);
@@ -388,8 +411,10 @@ for (const [name, suite, count, positions] of tasks) {
         .map((ids) => ids.filter((id) => inGroup.has(id)).sort())
         .filter((ids) => ids.length > 1);
       const cuts = d.sourceChecks[i].filter((v) => v.group === section.group && v.fmt === section.fmt);
-      assert.equal(cuts.length, Number(matching.length > 0));
+      const specialTabs = side.check.specialTabs.filter((id) => inGroup.has(id));
+      assert.equal(cuts.length, Number(matching.length + specialTabs.length > 0));
       for (const cut of cuts) {
+        assert.deepEqual(cut.specialTabs, specialTabs);
         assert.deepEqual(
           cut.repeated.map((ids) => ids.join("/")).sort(),
           matching.map((ids) => ids.join("/")).sort(),
@@ -404,7 +429,8 @@ for (const [name, suite, count, positions] of tasks) {
             i ? "复测" : "首测",
             cut.fmt,
             groupTitle(cut.group),
-            matching.map((arr) => arr.join(" ")).join(" / "),
+            matching.map((arr) => arr.join(" ")).join(" / ") || "—",
+            specialTabs.join(" ") || "—",
             original.length,
             cut.tests.filter((t) => t.persists).length,
           ),
@@ -553,11 +579,13 @@ for (const [name, suite, count, positions] of tasks) {
       );
     }
   }
-  if (suite === "field") {
+  if (suite === "field" || suite === "confirm") {
     for (const [i, v] of anchors.entries()) {
       const conflicts = v.issues.filter((x) => x.issue === "csv-text-anchor-conflict");
       trace.push(
         "- " +
+          name +
+          " " +
           (i === 0 ? "首测" : "复测") +
           "的 " +
           v.sheets +
@@ -628,10 +656,10 @@ for (const [name, suite, count, positions] of tasks) {
 }
 
 assert.equal(freeze, verifyFrozen());
-assert.equal(qualityInputs.size, 294 + extraCount);
-assert.equal(allInputs.size, 4261 + extraCount);
+assert.equal(qualityInputs.size, 390 + extraCount);
+assert.equal(allInputs.size, 4357 + extraCount);
 const positions = records.reduce((n, r) => n + r.positions, 0);
-assert.equal(positions, 39369 + extraCount * 81);
+assert.equal(positions, 47145 + extraCount * 81);
 const historicalCoverage = ["docx", "pptx", "xlsx"].flatMap((fmt) =>
   ["zh", "en"].map((language) => {
     const includes = (s: (typeof archive)[number]) => s.fmt === fmt && s.language === language;
@@ -670,7 +698,7 @@ const totals = {
   missing: records.reduce((n, r) => n + r.timing.missing, 0),
 };
 const text = [
-  "# Office Docs Benchmark 1.1.0 · 两次测量的交叉复核",
+  "# Office Docs Benchmark 1.1.1 · 两次测量的交叉复核",
   "",
   "本页由 validation/study.ts 从两套原始记录生成。两边各有 " +
     positions +
@@ -744,13 +772,25 @@ const text = [
   "同一项可以有多个原因。固定观测、辅助覆盖改变时保守撤回相应组内配对。逐项定位见 observations.jsonl 和 coverage.jsonl。两次都未达到稳定判据时单列证据不足。",
   "",
   ...(withdrawals.length ? table(["配置", "原因代码", "项数"], withdrawals) : ["没有需要撤回的方向。", ""]),
-  "## 重复字段对结果的影响",
+  "## 重复字段和特殊表标签对结果的影响",
   "",
-  "同一格式同一组内，字节不同的文件可能有完全相同的源文字或单元格记录。主表保留每份文件。再去掉所有这类文件，按原规则在每次测量内部重算。下表末两列仅说明各次测量的稳定方向，最终保留还须通过其他复核条件。明细见 decision.json 的 sourceChecks。相同字段不能证明画面或模板相同。这一步也无法发现所有近似模板。",
+  "同一格式同一组内，字节不同的文件可能有完全相同的源文字或单元格记录。另有些工作簿的前两张数据表并非最前面的可见标签，或者表名首尾有空白。主表保留每份文件。再去掉这两类文件，按原规则在每次测量内部重算。下表末两列仅说明各次测量的稳定方向，最终保留还须通过其他复核条件。明细见 decision.json 的 sourceChecks。相同字段不能证明画面或模板相同。这一步也无法发现所有近似模板。",
   "",
   ...(overlapRows.length
-    ? table(["配置", "测量", "格式", "组", "重复字段的编号", "原稳定数", "去掉后仍同向且稳定"], overlapRows)
-    : ["各配对组内没有发现重复字段。", ""]),
+    ? table(
+        [
+          "配置",
+          "测量",
+          "格式",
+          "组",
+          "重复字段的编号",
+          "特殊表标签的编号",
+          "原稳定数",
+          "去掉后仍同向且稳定",
+        ],
+        overlapRows,
+      )
+    : ["各配对组内没有发现重复字段或特殊表标签。", ""]),
   "## 独立 Excel 地址核对",
   "",
   "另选的 64 份候补只检验 CSV 地址对齐，不参加排名。按旧规则和新规则列出有文字且全部地址核对通过的表数。",

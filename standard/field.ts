@@ -87,7 +87,7 @@ export const referenceHashes = (samples: Sample[], cache: string) => {
   for (const fmt of used)
     checked(join(dir, "NOTICE-" + fmt + ".md"), { id: "notice-" + fmt, ...notices[fmt] });
   const index = samples.map((s) => {
-    assert(s.group === "field" && s.officeExport);
+    assert((s.group === "field" || s.group === "confirm") && s.officeExport);
     const v = s.officeExport;
     checked(localExport(s, dir), { id: s.id, ...v });
     const stored = indexOf(products(s), dir);
@@ -204,7 +204,9 @@ with pymupdf.open(sys.argv[1],filetype="pdf") as doc:
 export async function prepareExport(s: Sample, bytes: Buffer, cache: string, ledger: string) {
   const dir = fieldCache(cache),
     ref = s.officeExport;
-  assert(ref && s.group === "field" && ref.units > 0 && /^[a-f0-9]{64}$/.test(s.sha256));
+  assert(
+    ref && (s.group === "field" || s.group === "confirm") && ref.units > 0 && /^[a-f0-9]{64}$/.test(s.sha256),
+  );
   const target = localExport(s, dir);
   const id = s.id + "-ref";
   await fetchNamed({ ...ref, id }, target, ledger);

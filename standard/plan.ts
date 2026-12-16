@@ -35,6 +35,7 @@ export const suites = [
   "online",
   "landing",
   "field",
+  "confirm",
   "archive",
   "stability",
   "generated",
@@ -52,8 +53,50 @@ export const manifests = (s: Suite) =>
       : s === "corpus-open"
         ? ["archive"]
         : [s];
+// Reconstruct each band's prefix and the untouched tail from the earlier published frame.
+function verifyConfirmSelection({ samples, excluded, reserve, gaps }: Selection) {
+  const previous = loadSelection("field");
+  const other = ["fixtures", "revisit", "archive", "stability", "generated", "bad"].flatMap(
+    (name) => loadSelection(name).samples,
+  );
+  const reserved = excluded.filter((v) => v.reason === "csv-holdout");
+  const used = new Set(
+    [...other, ...previous.samples, ...previous.excluded, ...reserved].map((v) => v.sha256),
+  );
+  const identity = (v: Pick<Sample, "id" | "fmt" | "band" | "source" | "sha256">) =>
+    [v.id, v.fmt, v.band, v.source, v.sha256].join("/");
+  assert.deepEqual(gaps, []);
+  assert.equal(previous.reserve.length, 9282);
+  assert.deepEqual(
+    [...samples, ...excluded, ...reserve].map(identity).sort(),
+    previous.reserve.map(identity).sort(),
+    "every earlier reserve member must be accounted for",
+  );
+  for (const fmt of formats) {
+    for (const band of ["Q1", "Q2", "Q3", "Q4"]) {
+      const same = (s: Pick<Sample, "fmt" | "band">) => s.fmt === fmt && s.band === band;
+      const original = previous.reserve.filter(same);
+      const skip = fmt === "xlsx" ? 16 : 0;
+      assert.deepEqual(reserved.filter(same).map(identity), original.slice(0, skip).map(identity));
+      const selected = samples.filter(same);
+      const omitted = excluded.filter(same).filter((v) => v.reason !== "csv-holdout");
+      const failures = new Set(omitted.map((s) => s.id));
+      const end = skip + 8 + omitted.length;
+      const prefix = original.slice(skip, end);
+      assert.equal(selected.length, 8);
+      assert.equal(selected.at(-1)!.id, prefix.at(-1)!.id);
+      assert.deepEqual(selected.map(identity), prefix.filter((s) => !failures.has(s.id)).map(identity));
+      assert.deepEqual(reserve.filter(same).map(identity), original.slice(end).map(identity));
+      for (const s of selected) {
+        assert(s.group === "confirm" && s.officeExport && !used.has(s.sha256), s.id);
+        used.add(s.sha256);
+      }
+    }
+  }
+}
 export const loadSet = (s: Suite): Selection => {
   const sets = manifests(s).map(loadSelection);
+  if (s === "confirm") verifyConfirmSelection(sets[0]);
   const items = sets.flatMap((v) => v.samples);
   const ids = new Set(items.map((t) => t.id));
   assert.equal(items.length, ids.size, "duplicate ids");
@@ -78,7 +121,7 @@ export const sampleSet = (suite: Suite, fmt?: Format, ids?: string[]) => {
 export async function prepare(samples: Sample[], cache: string) {
   mkdirSync(cache, { recursive: true });
   const ledger = join(cache, "acquisition-" + Date.now() + ".jsonl");
-  if (samples.some((s) => s.group === "field")) {
+  if (samples.some((s) => s.group === "field" || s.group === "confirm")) {
     if (samples.some((s) => s.officeExport?.type === "pdf")) checkPython();
     await obtainNotices(cache, ledger, [...new Set(samples.map((s) => s.fmt))]);
   }
@@ -97,7 +140,7 @@ export async function prepare(samples: Sample[], cache: string) {
         } else await fetchOne(s, cache, ledger);
         const b = checked(file, s);
         if (s.group !== "bad") await inspect(b, s.fmt, true);
-        if (s.group === "field") await prepareExport(s, b, cache, ledger);
+        if (s.group === "field" || s.group === "confirm") await prepareExport(s, b, cache, ledger);
       } catch (e) {
         failed++;
         log(ledger, { time: new Date().toISOString(), id: s.id, failed: reason(e) });
@@ -126,6 +169,7 @@ export function components() {
     "harness/py/selftest_pdf.py",
     "validation/FIELD-SELECTION.md",
     "validation/LANDING-SELECTION.md",
+    "validation/CONFIRM-SELECTION.md",
     "validation/observations.ts",
     "validation/exports.ts",
     "validation/audit.ts",
