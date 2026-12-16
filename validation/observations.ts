@@ -279,6 +279,137 @@ try {
       }
     }
   }
+  // The browser lays out equal-width columns. Check physical edges, not just another
+  // copy of the collector's placement loop. A row entirely covered has no td at all.
+  const geometry = await page.evaluate(async () => {
+    const source = "/extract.js";
+    const api: typeof import("../standard/extract.ts") = await import(source);
+    const host = document.getElementById("host")!;
+    const rule = { page: null, text: null, media: "table", grid: "table" };
+    const ids = () => api.extractCells(host, rule).map((c) => [c.row, c.col, c.text]);
+    const shapes = () => api.extractTableShapes(host, rule);
+    const head = "<thead><tr><th></th><th>A</th><th>C</th><th>Z</th><th>AA</th></tr></thead>";
+    host.innerHTML =
+      "<table>" +
+      head +
+      "<tbody>" +
+      '<tr><th class="rowhead">1</th><td colspan="4" rowspan="2">m</td></tr>' +
+      '<tr><th class="rowhead">3</th></tr>' +
+      '<tr><th class="rowhead">8</th><td>a</td><td>b</td><td>c</td><td>d</td></tr></tbody></table>';
+    const sparse = ids();
+    const merge = api.extractCells(host, rule)[0].merge;
+    host.innerHTML =
+      '<table><tbody><tr><td rowspan="0">a</td><td>b</td></tr>' +
+      "<tr><td>c</td></tr></tbody><tbody><tr><td>d</td><td>e</td></tr></tbody></table>";
+    const groups = { cells: ids(), shapes: shapes() };
+    host.innerHTML =
+      '<table><tbody><tr><td rowspan="3">a</td><td>b</td><td rowspan="2">c</td></tr>' +
+      "<tr><td>d</td></tr><tr><td>e</td><td>f</td></tr><tr><td>g</td></tr></tbody></table>";
+    const staggered = { cells: ids(), shapes: shapes() };
+    host.innerHTML =
+      '<table><tbody><tr><td colspan="2" rowspan="5">a</td></tr><tr></tr></tbody>' +
+      "<tbody><tr><td>b</td><td>c</td></tr></tbody></table>";
+    const bounded = { cells: ids(), shapes: shapes() };
+    let tables = 0,
+      cells = 0,
+      edges = 0;
+    for (const header of [false, true])
+      for (let first = 0; first < 8; first++)
+        for (let width = 1; width <= 8 - first; width++)
+          for (let height = 2; height <= 4; height++) {
+            const table = document.createElement("table");
+            const cols = 8 + Number(header);
+            table.style.cssText =
+              "table-layout:fixed;border-spacing:0;padding:0;margin:0;border:0;width:" + cols * 32 + "px";
+            table.innerHTML =
+              "<colgroup>" + '<col style="width:32px">'.repeat(cols) + "</colgroup><tbody></tbody>";
+            const expected: [number, number, number, number][] = [];
+            for (let y = 0; y < 5; y++) {
+              const tr = table.tBodies[0].insertRow();
+              if (header) {
+                const th = document.createElement("th");
+                th.className = "rowhead";
+                th.textContent = String(y + 1);
+                tr.append(th);
+              }
+              for (let x = 0; x < 8; x++) {
+                const start = x === first && y === 0;
+                if (!start && y < height && x >= first && x < first + width) continue;
+                const td = tr.insertCell();
+                td.colSpan = start ? width : 1;
+                td.rowSpan = start ? height : 1;
+                td.textContent = String(8 * y + x);
+                expected.push([y, x, td.colSpan, td.rowSpan]);
+              }
+            }
+            host.replaceChildren(table);
+            const dom = table.querySelectorAll("td"),
+              out = api.extractCells(host, rule);
+            if (out.length !== expected.length || dom.length !== expected.length) throw Error("cell count");
+            const origin = table.getBoundingClientRect().left + (header ? 32 : 0);
+            for (const [i, [row, col, w, h]] of expected.entries()) {
+              const actual = out[i],
+                rect = dom[i].getBoundingClientRect();
+              if (Math.abs(rect.left - origin - col * 32) > 0.1 || Math.abs(rect.width - w * 32) > 0.1)
+                throw Error("browser geometry");
+              if (
+                actual.col !== col ||
+                actual.row !== row ||
+                actual.text !== String(8 * row + col) ||
+                (actual.merge?.cols.length ?? 1) !== w ||
+                (actual.merge?.rows.length ?? 1) !== h
+              )
+                throw Error("wrong cell address " + tables + "/" + i);
+              cells++;
+              edges += 2;
+            }
+            tables++;
+          }
+    return { sparse, merge, groups, staggered, bounded, tables, cells, edges };
+  });
+  assert.deepEqual(geometry, {
+    sparse: [
+      [0, 0, "m"],
+      [7, 0, "a"],
+      [7, 2, "b"],
+      [7, 25, "c"],
+      [7, 26, "d"],
+    ],
+    merge: { rows: [0, 2], cols: [0, 2, 25, 26] },
+    groups: {
+      cells: [
+        [0, 0, "a"],
+        [0, 1, "b"],
+        [1, 1, "c"],
+        [2, 0, "d"],
+        [2, 1, "e"],
+      ],
+      shapes: ["RS", "CS", "SS"],
+    },
+    staggered: {
+      cells: [
+        [0, 0, "a"],
+        [0, 1, "b"],
+        [0, 2, "c"],
+        [1, 1, "d"],
+        [2, 1, "e"],
+        [2, 2, "f"],
+        [3, 0, "g"],
+      ],
+      shapes: ["RSR", "CSC", "CSS", "S"],
+    },
+    bounded: {
+      cells: [
+        [0, 0, "a"],
+        [2, 0, "b"],
+        [2, 1, "c"],
+      ],
+      shapes: ["R-", "CC", "SS"],
+    },
+    tables: 216,
+    cells: 6696,
+    edges: 13392,
+  });
   const png = (count: number, delta: number) => {
     const img = new PNG({ width: 32, height: 32 });
     img.data.fill(255);
@@ -345,6 +476,7 @@ try {
     finished: new Date().toISOString(),
     browser: browser.version(),
     cases,
+    geometry,
     tabs,
     contrast,
   });
@@ -357,7 +489,11 @@ try {
     tabs.length,
     "tab observations",
     contrast.length,
-    "viewport boundaries",
+    "viewport boundaries,",
+    geometry.tables,
+    "grid layouts,",
+    geometry.cells,
+    "addresses",
   );
 } finally {
   await browser.close();

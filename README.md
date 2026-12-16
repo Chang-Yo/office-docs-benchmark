@@ -2,39 +2,9 @@
 
 在同一个浏览器里比较 DOCX、PPTX、XLSX 预览。可以单测一家，也可以在相同文件上配对比较。每份报告同时列出完成情况、时间、还原度和缺口。没有跨格式总分。
 
-**已撤回 1.1.1 的 Excel 单元格质量、相关取舍与整版验收声明。请勿据此选型。**
+**工具版本 1.1.2**。请以 [评测契约](PROTOCOL.md)、[验收标准](LEVELS.md)、[本次实验方案](standard/PLAN.md)、[原抽样记录](standard/SELECTION.md) 和 [新增真实样本登记](validation/FIELD-SELECTION.md) 为准。复核者应先独立测量再查看作者报告。公开代码、跑通控制检查或复算他人报告都不能单独证明等级。
 
-2026-12-16 UTC 发布后追查发现，工作表第一行 A1:H2 跨两行合并，第二行没有自己的数据格时，1.1.1 没有及时释放已经结束的跨行占位。实际文件 NX1444 的 A3:D3 在浏览器中有内容，采集程序却把它们读到了 I3:L3。首测与复测的 confirm/records.jsonl 第 1045 行都有这个问题。这是测量错误，不能算作被测库丢失内容。其他表格中处于行尾的纵向合并也须核对。
-
-旧标签、报告和附件原样保留以复查错误。以下为撤回前记录。修订版将增加独立坐标检查，重新测量并复核。
-
-## 1.1.1 复核结论与用法（历史记录）
-
-**按 [LEVELS.md](LEVELS.md) 的定义，1.1.1 在列明范围内通过 Lv.150 技术复核。** 公开实验覆盖 498 份详细测量文件，连同稳定性与异常组，按原始字节去重后共 4,465 份。首测和复测各有 55,893 个计划位置，含 2,600 个未完成位置。所有失败、缺测和争议均留在证据包。
-
-1,124 项组内配对比较中，**保留 72 项，撤回 115 项，937 项证据不足**。9 项反转全部归入证据不足。保留项包括 27 项质量与 45 项技术计时。合并在双库和三方配置中重复的同一组合后为 62 种。各项共享不少文件，不能把它们加成胜负总分。
-
-独立复核者为没有参与实现的 AI。它在同一台 Windows 电脑的新工作目录通过公开标签重新安装依赖，另取样本，先运行双库与单库，再安装可选的 Office Lite。两边的浏览器任务分时运行。验收仅涉及这里固定的版本、样本、任务和客观读数。这份记录未经过独立机构或人类评测员认证。
-
-|想做什么|从哪里开始|
-|---|---|
-|查一份文档出了什么问题|在[完整包](https://github.com/Chang-Yo/office-docs-benchmark/releases/download/v1.1.1/Office-Docs-Benchmark-1.1.1-complete.zip)中打开 TRACES.html。点“图片核对 · ND0336”，切换矩形覆盖、图片宽高和联合匹配。每项都有两次实测的原始行号|
-|判断什么结论可以引用|点开包里的 RESULTS.html，或看[交叉复核结果](RESULTS.md)。先选格式和任务，再查共同文件与撤回原因。单次成绩不能代替最终结论|
-|核查评测本身|[22 项验收](ACCEPTANCE.md)、[独立复核意见](REVIEW.md)、[反例和实际案例](VALIDATION.md)、[首测记录](RUN.md)、[修订与更正](CHANGES.md)|
-|检查是否算错|按[复算步骤](VERIFY.md)下载原始记录并重建报告。无需 Office 或原始外部文档|
-|亲自重测|先从 [runner-1.1.1](https://github.com/Chang-Yo/office-docs-benchmark/tree/runner-1.1.1) 的独立目录重新取样和测量，最后再下载首测记录。受测库加载方法和单库试跑命令见下文|
-
-例如，在一批新登记的 32 份 Excel 上，Office Lite 与 SheetJS 有 30 份能跨轮共同核验第一张可见数据表的显示文字。第一轮 25 份相同、5 份 SheetJS 较高，两次实测都得到 Office Lite 低约 6.66 个百分点的文件平均差。若改看 Office Lite 与 Vue Office 的 A1 到 D8 小窗口，只剩 18 份共同可测，方向也不同。具体分母与误差范围见[逐项说明](VALIDATION.md#新批次能再看到哪些方向)。另一例 X019 虽然两次组内计时比较都稳定，但它超过事先允许的差值，相关两项已撤回。
-
-在 TRACES.html 里展开“定位复测差异与缺测”即可追查 18 个固定观测变化、10 个辅助变化、208 个超差计时和 761 个计时缺口。点击 NP1751 可看到百分比都显示 11.59%，实际相差一个像素。
-
-公开压缩包包含代码、受控样例与参照、匿名记录和核验材料。上游原件和相应导出由复核者按各自来源取得。包内没有第三方文档，也没有 Office Lite 源码或安装包。版本指纹与各包清单见[正式发布页](https://github.com/Chang-Yo/office-docs-benchmark/releases/tag/v1.1.1)。本次提供公开复核材料，仓库尚未附加通用的开源许可。
-
-## 工具和实验方案
-
-**工具版本 1.1.1**。请以 [评测契约](PROTOCOL.md)、[验收标准](LEVELS.md)、[本次实验方案](standard/PLAN.md)、[原抽样记录](standard/SELECTION.md) 和 [新增真实样本登记](validation/FIELD-SELECTION.md) 为准。复核者应先独立测量再查看作者报告。公开代码、跑通控制检查或复算他人报告都不能单独证明等级。
-
-1.1.0 因表名采集缺陷暂停正式结论。1.1.1 核验表名首尾空白和图表标签占位，区分初始打开与按名称选表，同时核对左上取样区和整个视口的像素对比。修正后全部重新测量。参阅[方案和变更记录](standard/PLAN.md)。
+1.1.1 的 Excel 单元格质量、相关取舍与整版验收声明因合并单元格坐标错误已撤回。1.1.2 修正了网页表格中跨行结束的位置，保留原方案的样本和判定门槛，八个配置全部要求重新测量。已知文件 NX1444 只用于回归定位。另按[公开登记](validation/GRID-SELECTION.md)使用新文件核对网页上的实际坐标。参阅[更正与验证](standard/PLAN.md)。
 
 ## 选择范围
 
@@ -53,7 +23,7 @@
 |重测历史公开链接|online|按原指纹重取的 57 份，使用可从原文件验证的字段|
 |补查旧清单发布页|landing|与 online 分开的 108 份，保留发布页、来源、语言及指纹|
 |检查外部 Office 导出|field|192 份公开文件，Word 与 PPT 对独立 PDF，Excel 对逐表 CSV|
-|检查未参与修正的真实文档|confirm|按[追加登记](validation/CONFIRM-SELECTION.md)从未试候补选入的另 96 份，参照办法与 field 相同，单独出表|
+|检查另一批真实文档|confirm|按[追加登记](validation/CONFIRM-SELECTION.md)选入的 96 份，参照办法与 field 相同。本版已看过这些文件的旧结果，分开测量|
 |稳定性和异常输入|robust|3,580 份项目测试文件、360 份文本组合、30 份温和异常，分别报告|
 |本地研究|archive 或 corpus-open|历史 180 份清单含 online 和 landing，部分原件与参照仅本地可得。排除在公开复核之外|
 
@@ -66,7 +36,7 @@
 下文使用 PowerShell。在空目录取单个标签，确认父目录没有预装的评测依赖、Office Lite 或作者的历史结果。每条命令成功后再执行下一条。Node 可能提示 TypeScript 类型擦除功能仍在试验中。
 
 ```powershell
-git clone --branch runner-1.1.1 --single-branch --depth 1 https://github.com/Chang-Yo/office-docs-benchmark.git odb
+git clone --branch runner-1.1.2 --single-branch --depth 1 https://github.com/Chang-Yo/office-docs-benchmark.git odb
 Set-Location odb
 git rev-parse HEAD
 node --version
@@ -130,7 +100,7 @@ node validation/exports.ts reference-controls
 - `controls/decisions.json` 用已知答案模拟两次运行。预期保留 4 项、撤回 23 项、9 项证据不足。只更改起始时间来冒充新测应被拒绝。这些数字只用于检查程序。
 - `controls/real-controls` 共有 18 个浏览器控制和 486 个位置。每轮的 45 个质量字段都要同时测到完全匹配与存在差异。额外空白页 P15 的原页像素差仍为 0，页数应为 0/1。P16 的页数相同，宽高比应为 0/1。X19 改动首表 A1 的文字，窗口源文本为 0/1，第二张表仍为 1/1。
 - `controls/repeats.json` 检验相同源字段是否影响结论。去掉两份源字段相同的文件后，只剩三份时撤回稳定方向，剩五份且差异一致时保留。另一种格式的文件即使文字相同也不受影响。另有图表标签和表名空白两个情形。暂时去掉这两个工作簿后，十项比较均只有三份，不能宣布稳定。
-- `screen-controls/observations.json` 含 11 个画布观测、5 个图像阈值案例、7 个表名与定位检查和 4 个视口区域边界。`reference-controls/results.json` 核对旋转 PDF、文字、图框、CSV 隐藏行列、换行、工作表和地址冲突。
+- `screen-controls/observations.json` 的 geometry 用浏览器边界核查 216 张表的 6,696 个坐标。该文件还含 11 个画布观测、5 个图像阈值案例、7 个表名与定位检查和 4 个视口区域边界。`reference-controls/results.json` 核对旋转 PDF、文字、图框、CSV 隐藏行列、换行、工作表和地址冲突。
 
 ### 2. 无 Office Lite 环境下，先多库后单库
 
@@ -159,6 +129,17 @@ node standard/cli.ts relative --out three --baseline vue-office --format docx --
 ```
 
 three 应有 3,645 个位置。npm 安装包完整性预期为 `sha512-ZyWm0yD00VR6Rkn68cDt6Kx6m7NLvBDoDcA6X2fKWZsOrj4Y+Uly7lb+hWCymBa9Yh3eKVp9IsBgXHz2aDvVLg==`。运行器验证所有实际加载的库代码。explain 可用任意已测 ID 和对应格式的指标，返回样本指纹、参照、库版本及逐次差异。HTML 的“比较基准”和命令 relative 可把任一家参与者放在减号右侧。差值为另一家减基准，置信区间和优劣计数随方向更新。只改变展示，不改样本、绝对读数、原始记录或执行顺序。
+
+### 另测表格坐标
+
+下面两条命令也要执行。第一条只取得原件、已有回归例的配套参照和来源说明，可与其他取得工作一起预先执行。第二条在三方核心报告生成后运行，保持其他浏览器评测停止。
+
+```powershell
+node --use-env-proxy validation/grid.ts cache
+node validation/grid.ts cache $lite grid.json
+```
+
+已知 NX1444 的第三行 A 至 D 列应有内容。另有全新预选的 32 份工作簿，2 份在预检时排除，30 份独立核对，至少一份须有可测坐标。每份在本机浏览器只尝试一次默认打开。检查已有网页中行列标题的实际位置，记录读不到的部分。若出现明确坐标矛盾或工具错误，停止相关结论并保留原始记录。这 31 个诊断与其他 55,893 个正式位置分开。交叉复核时还会核对 grid.json。可选的取样审计使用 `node --use-env-proxy standard/select-field.ts 空目录 grid`，只核对[事前选样](validation/GRID-SELECTION.md)，不能改变已冻结的 30 份名单。
 
 ### 4. 扩展与压力验证
 
@@ -217,10 +198,10 @@ node validation/audit.ts landing audit-landing
 |raw.sha256.json、sha256.json|原始和派生文件的完整性。verify-report 还会重新生成所有派生内容进行比对|
 |audit-组名/audit.json|另行核算分母、中位数、成对数量、差值区间、速度与质量取舍、稳定条件，定位失败、漏报风险、参照冲突和无法测量的文件|
 
-完成上述测量并记录所有缺口后，从[与标签对应的发布页](https://github.com/Chang-Yo/office-docs-benchmark/releases/tag/runner-1.1.1)取得首测结果。先核对 SHA-256 再解压。校验值能发现文件变化，需要同时信任其发布来源。执行以下命令时 author 目录应尚不存在。
+完成上述测量并记录所有缺口后，从[与标签对应的发布页](https://github.com/Chang-Yo/office-docs-benchmark/releases/tag/runner-1.1.2)取得首测结果。先核对 SHA-256 再解压。校验值能发现文件变化，需要同时信任其发布来源。执行以下命令时 author 目录应尚不存在。
 
 ```powershell
-$source = "https://github.com/Chang-Yo/office-docs-benchmark/releases/download/runner-1.1.1/Office-Docs-Benchmark-1.1.1-author.zip"
+$source = "https://github.com/Chang-Yo/office-docs-benchmark/releases/download/runner-1.1.2/Office-Docs-Benchmark-1.1.2-author.zip"
 Invoke-WebRequest -Uri $source -OutFile ../author.zip
 Invoke-WebRequest -Uri "$source.sha256" -OutFile ../author.zip.sha256
 if ((Get-FileHash ../author.zip).Hash -ne (Get-Content ../author.zip.sha256 -First 1).Split(" ")[0]) { throw "Author ZIP mismatch" }
@@ -228,7 +209,7 @@ Expand-Archive -LiteralPath ../author.zip -DestinationPath .
 node validation/study.ts author . comparison
 ```
 
-study 读取当前目录的各份独立报告、控制结果、audit 目录、cache/csv-holdout/csv-audit.json，以及首测包里对应的记录。它重新核对各组审计表、64 份候补编号和逐表计数，逐组运行下面两种比较，向新建的 comparison 目录写入 `findings.md`、`findings.html`、`conditions.json`、逐项记录和 `verification.json`。打开离线的 `findings.html`，可按格式、对手、读数及保留或撤回等结论筛选。展开具体条目查看共同样本、差值区间或撤回依据，底部标出 decision.json 中从零开始的数组位置。只有某一组时可单独执行以下命令。
+study 读取当前目录的各份独立报告、控制结果、audit 目录、grid.json、cache/csv-holdout/csv-audit.json，以及首测包里对应的记录。它重新核对各组审计表、64 份候补编号和逐表计数，逐组运行下面两种比较，向新建的 comparison 目录写入 `findings.md`、`findings.html`、`conditions.json`、逐项记录和 `verification.json`。打开离线的 `findings.html`，可按格式、对手、读数及保留或撤回等结论筛选。展开具体条目查看共同样本、差值区间或撤回依据，底部标出 decision.json 中从零开始的数组位置。只有某一组时可单独执行以下命令。
 
 ```powershell
 node validation/audit.ts three audit-three --verify

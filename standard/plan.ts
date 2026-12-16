@@ -170,6 +170,8 @@ export function components() {
     "validation/FIELD-SELECTION.md",
     "validation/LANDING-SELECTION.md",
     "validation/CONFIRM-SELECTION.md",
+    "validation/GRID-SELECTION.md",
+    "validation/grid.ts",
     "validation/observations.ts",
     "validation/exports.ts",
     "validation/audit.ts",

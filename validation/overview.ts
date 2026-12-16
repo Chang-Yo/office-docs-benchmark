@@ -318,7 +318,7 @@ summary::-webkit-details-marker{display:none}summary small{font-weight:400}summa
 @media(max-width:840px){header>div,main{padding:22px}nav{grid-template-columns:1fr 1fr}.effect{grid-template-columns:1fr;gap:2px}summary{grid-template-columns:1fr 1.1fr 12px;font-size:14px}summary:after{grid-column:3;grid-row:1/3}summary span:nth-child(3){grid-column:1}summary span:nth-child(4){grid-column:2}}
 @media(max-width:510px){header>div,main{padding:16px}.figures{gap:26px}.figures b{font-size:24px}nav{gap:8px}nav label{min-width:0}select{padding:6px 4px;font-size:14px}#states{display:grid;grid-template-columns:1fr 1fr;width:100%}summary{padding:12px;gap:11px}.tools{width:100%;justify-content:space-between}.line{gap:4px}.more{padding:12px}tbody th,thead th:first-child{white-space:normal;min-width:110px;max-width:112px}}
 </style>
-<header><div><div><div class="brand">OFFICE DOCS BENCHMARK　/　1.1.1</div><h1>两次测量的交叉复核</h1>
+<header><div><div><div class="brand">OFFICE DOCS BENCHMARK　/　1.1.2</div><h1>两次测量的交叉复核</h1>
 <p>每一项只比较相同条件下两家库的同一项读数。一份文档可以参与多项比较。<br>复核仅限本次环境，计时记录程序事件。</p>
 <a href="#decisions">保留 ${number(totals.retained)} 项　撤回 ${number(totals.withdrawn)} 项　证据不足 ${number(totals.insufficient)} 项 ↓</a></div>
 <div class="figures"><span><b>${number(totals.distinct)}</b>不同文件</span><span><b>${number(totals.positions)}</b>每次计划位置</span></div></div></header>

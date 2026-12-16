@@ -164,30 +164,32 @@ export function extractImages(container: HTMLElement, rule: ContentRule): ImageR
 
 // ---------- 表格的行形态（协议 5.4 节“表格结构一致率”） ----------
 
-/**
- * 一行的行形态。occupied 记着每个网格列上“上面的格子还要往下占几行”，逐行往下传。
- * 被上面的格子跨行占住的网格列写 C：那里没有格子元素。
- */
-function shapeOfRow(row: HTMLTableRowElement, occupied: number[]): string {
+// HTML 的 rowspan="0" 覆盖本行组剩余的全部行。合并不延伸到下一个行组。
+function spanHeight(row: HTMLTableRowElement, cell: HTMLTableCellElement) {
+  if (cell.rowSpan === 1) return 1;
+  const group = row.parentElement;
+  if (!(group instanceof HTMLTableSectionElement || group instanceof HTMLTableElement)) return 1;
+  const remaining = group.rows.length - row.sectionRowIndex;
+  return Math.min(cell.rowSpan || remaining, remaining);
+}
+
+// 每列记第一个可以重新使用的行号。整行无独立格、行尾合并或隐藏行也推进这个行号。
+function shapeOfRow(row: HTMLTableRowElement, index: number, until: number[]): string {
   let shape = "";
   let col = 0;
   for (const cell of Array.from(row.cells)) {
-    while ((occupied[col] ?? 0) > 0) {
+    while ((until[col] ?? 0) > index) {
       shape += "C";
-      occupied[col] -= 1;
       col++;
     }
-    // rowSpan 是 0 表示一直跨到这一组行的末尾，很少见，按 1 算。
-    const rowSpan = cell.rowSpan || 1;
+    const rowSpan = spanHeight(row, cell);
     const colSpan = cell.colSpan || 1;
     shape += (rowSpan > 1 ? "R" : "S") + "-".repeat(colSpan - 1);
-    for (let k = 0; k < colSpan; k++) occupied[col + k] = rowSpan - 1;
+    for (let k = 0; k < colSpan; k++) until[col + k] = index + rowSpan;
     col += colSpan;
   }
-  // 最后一格之后，还有上面延续下来的合并占着的列。
-  while ((occupied[col] ?? 0) > 0) {
+  while ((until[col] ?? 0) > index) {
     shape += "C";
-    occupied[col] -= 1;
     col++;
   }
   return shape;
@@ -204,14 +206,10 @@ export function extractTableShapes(container: HTMLElement, rule: ContentRule): s
   const out: string[] = [];
   for (const root of roots) {
     for (const table of outerTables(root)) {
-      const occupied: number[] = [];
-      for (const row of Array.from(table.rows)) {
-        // 隐藏的行不写进行形态，但它仍占掉上面跨下来的合并的一行。
-        if (getComputedStyle(row).display === "none") {
-          for (let k = 0; k < occupied.length; k++) if ((occupied[k] ?? 0) > 0) occupied[k] -= 1;
-          continue;
-        }
-        const shape = shapeOfRow(row, occupied);
+      const until: number[] = [];
+      for (const [index, row] of Array.from(table.rows).entries()) {
+        if (getComputedStyle(row).display === "none") continue;
+        const shape = shapeOfRow(row, index, until);
         if (shape) out.push(shape);
       }
     }
@@ -271,16 +269,13 @@ export function extractCells(container: HTMLElement, rule: ContentRule): CellInf
     // 网格第 at 列的列号：有列标按列标，没有按先后。
     const columnOf = (at: number): number =>
       at < columns.length && /^[a-z]+$/i.test(columns[at] ?? "") ? columnIndex(columns[at] as string) : at;
-    const occupied: number[] = [];
+    const until: number[] = [];
     rows.forEach((row, index) => {
       const hasHead = row.cells[0]?.classList.contains("rowhead") ?? false;
       let col = 0;
       for (const cell of Array.from(row.cells).slice(hasHead ? 1 : 0)) {
-        while ((occupied[col] ?? 0) > 0) {
-          occupied[col] -= 1;
-          col++;
-        }
-        const rowSpan = cell.rowSpan || 1;
+        while ((until[col] ?? 0) > index) col++;
+        const rowSpan = spanHeight(row, cell);
         const colSpan = cell.colSpan || 1;
         const rowNo = rowNumbers[index];
         const colNo = columnOf(col);
@@ -304,7 +299,7 @@ export function extractCells(container: HTMLElement, rule: ContentRule): CellInf
             wrap: style.whiteSpace !== "nowrap" && style.whiteSpace !== "pre",
           });
         }
-        for (let k = 0; k < colSpan; k++) occupied[col + k] = rowSpan - 1;
+        for (let k = 0; k < colSpan; k++) until[col + k] = index + rowSpan;
         col += colSpan;
       }
     });

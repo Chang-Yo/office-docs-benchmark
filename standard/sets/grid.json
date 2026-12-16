@@ -1,0 +1,326 @@
+{
+  "samples": [
+    {
+      "id": "NX1718",
+      "fmt": "xlsx",
+      "sha256": "15f93194213c7235845c862995af7f4926736fdfd6f7cfdb1f3af2f091fa8b3f",
+      "source": "napierone",
+      "band": "Q1",
+      "bytes": 11403,
+      "url": "https://huggingface.co/datasets/happendev/office-render-corpus/resolve/39314a8516bc5f49cafd6972ad603d21ccbf6b17/documents/xlsx/napierone/1718-xlsx.xlsx",
+      "group": "holdout"
+    },
+    {
+      "id": "NX2390",
+      "fmt": "xlsx",
+      "sha256": "16520743a00e42bb65269aee963786eab84abbf27f3eea26bae8e8846a2169c4",
+      "source": "napierone",
+      "band": "Q1",
+      "bytes": 13140,
+      "url": "https://huggingface.co/datasets/happendev/office-render-corpus/resolve/39314a8516bc5f49cafd6972ad603d21ccbf6b17/documents/xlsx/napierone/2390-xlsx.xlsx",
+      "group": "holdout"
+    },
+    {
+      "id": "NX4223",
+      "fmt": "xlsx",
+      "sha256": "168a1417fdb1d4a3567c46945af8c5507f103c7753c2e7905aef45dc56d29f62",
+      "source": "napierone",
+      "band": "Q1",
+      "bytes": 17064,
+      "url": "https://huggingface.co/datasets/happendev/office-render-corpus/resolve/39314a8516bc5f49cafd6972ad603d21ccbf6b17/documents/xlsx/napierone/4223-xlsx.xlsx",
+      "group": "holdout"
+    },
+    {
+      "id": "NX3215",
+      "fmt": "xlsx",
+      "sha256": "16ac578f1ecbf4b47f36c15ccc0863ec2e11fe86ae8fd4bf4c26c4ea6212f6db",
+      "source": "napierone",
+      "band": "Q1",
+      "bytes": 17515,
+      "url": "https://huggingface.co/datasets/happendev/office-render-corpus/resolve/39314a8516bc5f49cafd6972ad603d21ccbf6b17/documents/xlsx/napierone/3215-xlsx.xlsx",
+      "group": "holdout"
+    },
+    {
+      "id": "NX0655",
+      "fmt": "xlsx",
+      "sha256": "174af96da83412763946cfa0832b6bab43d2c3d86a3014fd333db54796805481",
+      "source": "napierone",
+      "band": "Q1",
+      "bytes": 10874,
+      "url": "https://huggingface.co/datasets/happendev/office-render-corpus/resolve/39314a8516bc5f49cafd6972ad603d21ccbf6b17/documents/xlsx/napierone/0655-xlsx.xlsx",
+      "group": "holdout"
+    },
+    {
+      "id": "NX0209",
+      "fmt": "xlsx",
+      "sha256": "1802f0d6e074384c03be88ebfb48895e3949365221fc593780fe160e6693a9ec",
+      "source": "napierone",
+      "band": "Q1",
+      "bytes": 24334,
+      "url": "https://huggingface.co/datasets/happendev/office-render-corpus/resolve/39314a8516bc5f49cafd6972ad603d21ccbf6b17/documents/xlsx/napierone/0209-xlsx.xlsx",
+      "group": "holdout"
+    },
+    {
+      "id": "NX4598",
+      "fmt": "xlsx",
+      "sha256": "18e747c0960a3166edfbd1fddc52539a0e2a699a1d183db4f6a77801e666d032",
+      "source": "napierone",
+      "band": "Q1",
+      "bytes": 11790,
+      "url": "https://huggingface.co/datasets/happendev/office-render-corpus/resolve/39314a8516bc5f49cafd6972ad603d21ccbf6b17/documents/xlsx/napierone/4598-xlsx.xlsx",
+      "group": "holdout"
+    },
+    {
+      "id": "NX1476",
+      "fmt": "xlsx",
+      "sha256": "19802d8afc749c6dd02289178282f116504ae34659c189f32e772ca7a719f1af",
+      "source": "napierone",
+      "band": "Q1",
+      "bytes": 11003,
+      "url": "https://huggingface.co/datasets/happendev/office-render-corpus/resolve/39314a8516bc5f49cafd6972ad603d21ccbf6b17/documents/xlsx/napierone/1476-xlsx.xlsx",
+      "group": "holdout"
+    },
+    {
+      "id": "NX2575",
+      "fmt": "xlsx",
+      "sha256": "08e7ba62e2b6a43807391c92dc883df5743e96ed7609e85ce6234859f350e76a",
+      "source": "napierone",
+      "band": "Q2",
+      "bytes": 200367,
+      "url": "https://huggingface.co/datasets/happendev/office-render-corpus/resolve/39314a8516bc5f49cafd6972ad603d21ccbf6b17/documents/xlsx/napierone/2575-xlsx.xlsx",
+      "group": "holdout"
+    },
+    {
+      "id": "NX2339",
+      "fmt": "xlsx",
+      "sha256": "090a0e772b64075a4e40ee9ebe92cf07e0377184573a24c74499e114ef3e05c6",
+      "source": "napierone",
+      "band": "Q2",
+      "bytes": 15719,
+      "url": "https://huggingface.co/datasets/happendev/office-render-corpus/resolve/39314a8516bc5f49cafd6972ad603d21ccbf6b17/documents/xlsx/napierone/2339-xlsx.xlsx",
+      "group": "holdout"
+    },
+    {
+      "id": "NX4862",
+      "fmt": "xlsx",
+      "sha256": "0990a282391912db732b7a84e28b45f2b94bc3227aff095b8af2886199ba9438",
+      "source": "napierone",
+      "band": "Q2",
+      "bytes": 12599,
+      "url": "https://huggingface.co/datasets/happendev/office-render-corpus/resolve/39314a8516bc5f49cafd6972ad603d21ccbf6b17/documents/xlsx/napierone/4862-xlsx.xlsx",
+      "group": "holdout"
+    },
+    {
+      "id": "NX0536",
+      "fmt": "xlsx",
+      "sha256": "09b284d97e19c02543b94053ef644fe5c62934f3c65f85cc8cbf6b15cb2db197",
+      "source": "napierone",
+      "band": "Q2",
+      "bytes": 19595,
+      "url": "https://huggingface.co/datasets/happendev/office-render-corpus/resolve/39314a8516bc5f49cafd6972ad603d21ccbf6b17/documents/xlsx/napierone/0536-xlsx.xlsx",
+      "group": "holdout"
+    },
+    {
+      "id": "NX1112",
+      "fmt": "xlsx",
+      "sha256": "0a4b819eb4d67b0173446b34963b303ce9ceb8e799c7f9fc9c3e9276991b7d41",
+      "source": "napierone",
+      "band": "Q2",
+      "bytes": 26163,
+      "url": "https://huggingface.co/datasets/happendev/office-render-corpus/resolve/39314a8516bc5f49cafd6972ad603d21ccbf6b17/documents/xlsx/napierone/1112-xlsx.xlsx",
+      "group": "holdout"
+    },
+    {
+      "id": "NX3559",
+      "fmt": "xlsx",
+      "sha256": "0a5adf8d42e3482bd86772d748df2836b0e7e41252b3ff8603a762707b1ab3a7",
+      "source": "napierone",
+      "band": "Q2",
+      "bytes": 11320,
+      "url": "https://huggingface.co/datasets/happendev/office-render-corpus/resolve/39314a8516bc5f49cafd6972ad603d21ccbf6b17/documents/xlsx/napierone/3559-xlsx.xlsx",
+      "group": "holdout"
+    },
+    {
+      "id": "NX0395",
+      "fmt": "xlsx",
+      "sha256": "0a649f43da2b93b67b7ae8032a855eb4345cc0365fe8c3c18f9614a397fc7460",
+      "source": "napierone",
+      "band": "Q2",
+      "bytes": 22141,
+      "url": "https://huggingface.co/datasets/happendev/office-render-corpus/resolve/39314a8516bc5f49cafd6972ad603d21ccbf6b17/documents/xlsx/napierone/0395-xlsx.xlsx",
+      "group": "holdout"
+    },
+    {
+      "id": "NX2401",
+      "fmt": "xlsx",
+      "sha256": "0a6ee729ef3a58df9d55e98563c8d11009ca6da5cfff7ad5b36f75b2722a9930",
+      "source": "napierone",
+      "band": "Q2",
+      "bytes": 12695,
+      "url": "https://huggingface.co/datasets/happendev/office-render-corpus/resolve/39314a8516bc5f49cafd6972ad603d21ccbf6b17/documents/xlsx/napierone/2401-xlsx.xlsx",
+      "group": "holdout"
+    },
+    {
+      "id": "NX0483",
+      "fmt": "xlsx",
+      "sha256": "0b62f01dc5eb609ffd2e3b7a1bd785f07fdf7d2714c5a40986a62a1bdd910814",
+      "source": "napierone",
+      "band": "Q3",
+      "bytes": 18639,
+      "url": "https://huggingface.co/datasets/happendev/office-render-corpus/resolve/39314a8516bc5f49cafd6972ad603d21ccbf6b17/documents/xlsx/napierone/0483-xlsx.xlsx",
+      "group": "holdout"
+    },
+    {
+      "id": "NX2387",
+      "fmt": "xlsx",
+      "sha256": "0b913923fb1c199030dd1ea6aba9b7a3f3f54a30be67e6b6b578876e98e1e8bf",
+      "source": "napierone",
+      "band": "Q3",
+      "bytes": 23039,
+      "url": "https://huggingface.co/datasets/happendev/office-render-corpus/resolve/39314a8516bc5f49cafd6972ad603d21ccbf6b17/documents/xlsx/napierone/2387-xlsx.xlsx",
+      "group": "holdout"
+    },
+    {
+      "id": "NX4146",
+      "fmt": "xlsx",
+      "sha256": "0bcd6947f7d82bf21ad6fd144629cb7305b3cfb9b8ff2b6e9ffcb77b26567b43",
+      "source": "napierone",
+      "band": "Q3",
+      "bytes": 49039,
+      "url": "https://huggingface.co/datasets/happendev/office-render-corpus/resolve/39314a8516bc5f49cafd6972ad603d21ccbf6b17/documents/xlsx/napierone/4146-xlsx.xlsx",
+      "group": "holdout"
+    },
+    {
+      "id": "NX3109",
+      "fmt": "xlsx",
+      "sha256": "0c232206cf085d6bec367045b21c038a6b0481694e977df4f6c2a0ea89daf78c",
+      "source": "napierone",
+      "band": "Q3",
+      "bytes": 42176,
+      "url": "https://huggingface.co/datasets/happendev/office-render-corpus/resolve/39314a8516bc5f49cafd6972ad603d21ccbf6b17/documents/xlsx/napierone/3109-xlsx.xlsx",
+      "group": "holdout"
+    },
+    {
+      "id": "NX2385",
+      "fmt": "xlsx",
+      "sha256": "0c2ac20f3efc8136fad08ef05f337aac27665cf89958998293468630f341a7e9",
+      "source": "napierone",
+      "band": "Q3",
+      "bytes": 15987,
+      "url": "https://huggingface.co/datasets/happendev/office-render-corpus/resolve/39314a8516bc5f49cafd6972ad603d21ccbf6b17/documents/xlsx/napierone/2385-xlsx.xlsx",
+      "group": "holdout"
+    },
+    {
+      "id": "NX0800",
+      "fmt": "xlsx",
+      "sha256": "0c8945407ec6a8b658238b4607de7abe6470c5928c0efe4ce069d4cfd0ef5752",
+      "source": "napierone",
+      "band": "Q3",
+      "bytes": 25644,
+      "url": "https://huggingface.co/datasets/happendev/office-render-corpus/resolve/39314a8516bc5f49cafd6972ad603d21ccbf6b17/documents/xlsx/napierone/0800-xlsx.xlsx",
+      "group": "holdout"
+    },
+    {
+      "id": "NX1319",
+      "fmt": "xlsx",
+      "sha256": "0cb7e2cf661c2a12b10ca0513329c63335f0400c75c38c0d951de6dac255ace8",
+      "source": "napierone",
+      "band": "Q3",
+      "bytes": 16370,
+      "url": "https://huggingface.co/datasets/happendev/office-render-corpus/resolve/39314a8516bc5f49cafd6972ad603d21ccbf6b17/documents/xlsx/napierone/1319-xlsx.xlsx",
+      "group": "holdout"
+    },
+    {
+      "id": "NX4118",
+      "fmt": "xlsx",
+      "sha256": "0cfafc9360a7dafdf3276f35faaf86c121acf8f101844e77510e98deea17f2c1",
+      "source": "napierone",
+      "band": "Q3",
+      "bytes": 51212,
+      "url": "https://huggingface.co/datasets/happendev/office-render-corpus/resolve/39314a8516bc5f49cafd6972ad603d21ccbf6b17/documents/xlsx/napierone/4118-xlsx.xlsx",
+      "group": "holdout"
+    },
+    {
+      "id": "NX0057",
+      "fmt": "xlsx",
+      "sha256": "11375ba12f5f550f3c046214cec203df010e67eb46b7ae2004514236041b7330",
+      "source": "napierone",
+      "band": "Q4",
+      "bytes": 57457,
+      "url": "https://huggingface.co/datasets/happendev/office-render-corpus/resolve/39314a8516bc5f49cafd6972ad603d21ccbf6b17/documents/xlsx/napierone/0057-xlsx.xlsx",
+      "group": "holdout"
+    },
+    {
+      "id": "NX3538",
+      "fmt": "xlsx",
+      "sha256": "11bab12eedc44faf89ac7cd56a916ebb3b903a7d8e7236b3f35842279373fd18",
+      "source": "napierone",
+      "band": "Q4",
+      "bytes": 57705,
+      "url": "https://huggingface.co/datasets/happendev/office-render-corpus/resolve/39314a8516bc5f49cafd6972ad603d21ccbf6b17/documents/xlsx/napierone/3538-xlsx.xlsx",
+      "group": "holdout"
+    },
+    {
+      "id": "NX2734",
+      "fmt": "xlsx",
+      "sha256": "123942caadf22734921a8389f6c6f798fc7cca596917c547f1bb0f26c7f722a2",
+      "source": "napierone",
+      "band": "Q4",
+      "bytes": 313109,
+      "url": "https://huggingface.co/datasets/happendev/office-render-corpus/resolve/39314a8516bc5f49cafd6972ad603d21ccbf6b17/documents/xlsx/napierone/2734-xlsx.xlsx",
+      "group": "holdout"
+    },
+    {
+      "id": "NX2482",
+      "fmt": "xlsx",
+      "sha256": "123b07e4ae328b98ab18f20ded2eb3a36b16e71fba3959fe77b27af2a6caf4b8",
+      "source": "napierone",
+      "band": "Q4",
+      "bytes": 198095,
+      "url": "https://huggingface.co/datasets/happendev/office-render-corpus/resolve/39314a8516bc5f49cafd6972ad603d21ccbf6b17/documents/xlsx/napierone/2482-xlsx.xlsx",
+      "group": "holdout"
+    },
+    {
+      "id": "NX4302",
+      "fmt": "xlsx",
+      "sha256": "14dc0332ec9679d17bb5dbbe0c435f697fb9ff5f19875f89e33c228fd952d721",
+      "source": "napierone",
+      "band": "Q4",
+      "bytes": 66381,
+      "url": "https://huggingface.co/datasets/happendev/office-render-corpus/resolve/39314a8516bc5f49cafd6972ad603d21ccbf6b17/documents/xlsx/napierone/4302-xlsx.xlsx",
+      "group": "holdout"
+    },
+    {
+      "id": "NX1940",
+      "fmt": "xlsx",
+      "sha256": "150c3b34406aaf90ae7deda6f98ed2c828af88bf406d3c267a879bfd211c8eb6",
+      "source": "napierone",
+      "band": "Q4",
+      "bytes": 158231,
+      "url": "https://huggingface.co/datasets/happendev/office-render-corpus/resolve/39314a8516bc5f49cafd6972ad603d21ccbf6b17/documents/xlsx/napierone/1940-xlsx.xlsx",
+      "group": "holdout"
+    }
+  ],
+  "excluded": [
+    {
+      "id": "NX4976",
+      "fmt": "xlsx",
+      "sha256": "116d56d54358d26444c831507a11d0bb18dc997780d57361f69ed3ccf6ac7221",
+      "source": "napierone",
+      "band": "Q4",
+      "reason": "external"
+    },
+    {
+      "id": "NX4004",
+      "fmt": "xlsx",
+      "sha256": "119e4a0cc94e4f4afe4b062c7dc24d7d79d7b75600ad0e064e9b070808fa2d92",
+      "source": "napierone",
+      "band": "Q4",
+      "reason": "bad-member"
+    }
+  ],
+  "reserve": [],
+  "gaps": [
+    "no substitutions: 2"
+  ]
+}

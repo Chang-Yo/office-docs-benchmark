@@ -31,8 +31,8 @@ import {
 
 const [location, choice] = process.argv.slice(2);
 assert(
-  location && ["screen", "confirm", "pilot", "enumerate", "validate-csv"].includes(choice),
-  "node --use-env-proxy standard/select-field.ts NEW_CACHE enumerate|pilot|screen|confirm|validate-csv",
+  location && ["screen", "confirm", "pilot", "enumerate", "validate-csv", "grid"].includes(choice),
+  "node --use-env-proxy standard/select-field.ts NEW_CACHE enumerate|pilot|screen|confirm|validate-csv|grid",
 );
 const dir = resolve(location);
 mkdirSync(dir, { recursive: true });
@@ -142,6 +142,47 @@ console.log(
   selection.excluded.length,
 );
 if (choice === "enumerate") process.exit(0);
+// Separate, unscored coordinate check. Do not replace any rejected candidate.
+if (choice === "grid") {
+  const out = join(dir, "selection.json");
+  assert(!existsSync(out), "use an empty directory");
+  const previous = loadSelection("confirm");
+  for (const n of ["field", "confirm"]) {
+    const prior = loadSelection(n);
+    for (const v of [...prior.samples, ...prior.excluded]) all.add(v.sha256);
+  }
+  selection.excluded = [];
+  await obtainNotices(dir, ledger, ["xlsx"]);
+  const pool = bands.slice(8).flat();
+  for (const band of ["Q1", "Q2", "Q3", "Q4"]) {
+    const first = previous.reserve.filter((s) => s.fmt === "xlsx" && s.band === band).slice(0, 8);
+    assert.equal(first.length, 8);
+    for (const { id, fmt, sha256, source } of first) {
+      const s = pool.find((t) => t.id === id);
+      assert(s && s.band === band && s.sha256 === sha256 && s.fmt === fmt && s.source === source);
+      const item: Sample = { id, fmt, sha256, source, band, bytes: s.bytes, url: s.url, group: "holdout" };
+      let status = "selected";
+      if (all.has(sha256)) status = "duplicate";
+      else {
+        all.add(sha256);
+        try {
+          await fetchOne(item, dir, ledger);
+          await inspect(checked(fileOf(item, dir), item), fmt, true);
+        } catch (e) {
+          status = reason(e);
+          if (status === "http-429") throw e;
+        }
+      }
+      if (status === "selected") selection.samples.push(item);
+      else selection.excluded.push({ id, fmt, sha256, source, band, reason: status });
+      log(ledger, { id, band, decision: status, time: new Date().toISOString() });
+    }
+  }
+  if (selection.excluded.length) selection.gaps.push("no substitutions: " + selection.excluded.length);
+  save(out, selection);
+  console.log("Grid", selection.samples.length, "eligible", selection.excluded.length, "excluded");
+  process.exit(0);
+}
 // Reference-only holdout. Never run any renderer or reassign the original selection.
 if (choice === "validate-csv") {
   const out = join(dir, "csv-audit.json");

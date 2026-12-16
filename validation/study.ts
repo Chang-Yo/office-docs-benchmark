@@ -4,7 +4,9 @@ import { execFileSync } from "node:child_process";
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { root, read, digest, save, jsonHash } from "../standard/input.ts";
-import { hashes, verifyFrozen, loadSet, type Plan } from "../standard/plan.ts";
+import type { Declaration } from "../standard/browser.ts";
+import { gridSet } from "./grid.ts";
+import { hashes, verifyFrozen, loadSet, requirePublishedLibraries, type Plan } from "../standard/plan.ts";
 import { lines } from "../standard/run.ts";
 import type { sourceSensitivity } from "./reconcile.ts";
 import { groupName, title, type Findings } from "../standard/analysis.ts";
@@ -82,9 +84,13 @@ function controls(dir: string) {
     [accepted.length, withdrawn.length, insufficient.length, changedIds, auxiliaryDifferences, over],
     [4, 23, 9, ["D21"], 1, 3],
   );
-  const screen = read<{ freeze: string; cases: unknown[]; tabs: unknown[]; contrast: unknown[] }>(
-    join(dir, "screen-controls/observations.json"),
-  );
+  const screen = read<{
+    geometry: { tables: number; cells: number; edges: number };
+    freeze: string;
+    cases: unknown[];
+    tabs: unknown[];
+    contrast: unknown[];
+  }>(join(dir, "screen-controls/observations.json"));
   assert.deepEqual(screen.contrast, [
     { x: 10, y: 10, red: 235, ink: 0, viewportInk: 0 },
     { x: 10, y: 10, red: 234, ink: 100, viewportInk: 100 },
@@ -93,6 +99,10 @@ function controls(dir: string) {
   ]);
   assert.equal(screen.freeze, freeze);
   assert.equal(screen.cases.length, 16);
+  assert.deepEqual(
+    [screen.geometry.tables, screen.geometry.cells, screen.geometry.edges],
+    [216, 6696, 13392],
+  );
   assert.deepEqual(screen.tabs, [
     { kind: "spaced-grid", values: [1, 1, 0, "unmeasurable", "unmeasurable"] },
     ...["vue-office", "office-lite", "sheetjs"].flatMap((code) => [
@@ -226,6 +236,77 @@ function holdout(dir: string) {
   assert.deepEqual(data.summary, summary, "holdout table must reproduce from the frozen reserve");
   return { sha256: fileHash(path), ...data.summary };
 }
+
+// A second lookup uses the browser's column geometry, not the rowspan counter.
+function gridEvidence(dir: string) {
+  const path = join(dir, "grid.json");
+  const { known, eligible } = gridSet();
+  const evidence = read<{
+    freeze: string;
+    lib: Declaration;
+    started: string;
+    finished: string;
+    rows: Array<{
+      id: string;
+      sha256: string;
+      status: string;
+      checked: number;
+      unclear: number;
+      merged: number;
+      nonempty?: number;
+      reported?: number;
+      extra?: number;
+      differences: string[];
+      regression?: unknown;
+    }>;
+  }>(path);
+  assert.equal(evidence.freeze, freeze);
+  requirePublishedLibraries({ xlsx: [evidence.lib] });
+  assert.equal(evidence.lib.name, "office-lite");
+  assert(Date.parse(evidence.finished) > Date.parse(evidence.started));
+  const rows = evidence.rows;
+  assert.deepEqual(
+    rows.map((r) => [r.id, r.sha256]),
+    [known, ...eligible].map((s) => [s.id, s.sha256]),
+  );
+  const anchor = ["A3", "B3", "C3", "D3"];
+  assert.deepEqual(rows[0].regression, { physical: anchor, recorded: anchor });
+  assert.equal(rows[0].status, "ok");
+  assert(rows[0].checked >= 4);
+  for (const row of rows) {
+    assert.deepEqual(row.differences, [], "grid discrepancy in " + row.id);
+    for (const n of [row.checked, row.unclear, row.merged]) assert(Number.isSafeInteger(n) && n >= 0);
+    assert(row.merged <= row.checked);
+    if (row.status === "ok") {
+      for (const n of [row.nonempty, row.reported, row.extra])
+        assert(typeof n === "number" && Number.isSafeInteger(n) && n >= 0);
+      assert(
+        row.nonempty! <= row.checked &&
+          row.extra! <= row.unclear &&
+          row.reported === row.checked + row.extra!,
+      );
+    } else {
+      assert(["timeout", "blank", "error", "crash"].includes(row.status));
+      assert.equal(row.checked + row.merged + row.unclear, 0);
+    }
+  }
+  const more = rows.slice(1);
+  const compared = more.filter((r) => r.checked > 0);
+  assert(compared.length > 0);
+  return {
+    sha256: fileHash(path),
+    candidates: 32,
+    selected: more.length,
+    compared: compared.length,
+    checked: more.reduce((n, r) => n + r.checked, 0),
+    unclear: more.reduce((n, r) => n + r.unclear, 0),
+    vertical: more.filter((r) => r.merged > 0).length,
+    merged: more.reduce((n, r) => n + r.merged, 0),
+    gaps: more.filter((r) => !r.checked).map((r) => r.id),
+  };
+}
+const grid = [gridEvidence(author), gridEvidence(review)];
+
 const survey = [holdout(author), holdout(review)];
 const identical = survey[0].sha256 === survey[1].sha256;
 const gains = identical && survey[0].gained > 0 && survey[0].lost === 0;
@@ -698,7 +779,7 @@ const totals = {
   missing: records.reduce((n, r) => n + r.timing.missing, 0),
 };
 const text = [
-  "# Office Docs Benchmark 1.1.1 · 两次测量的交叉复核",
+  "# Office Docs Benchmark 1.1.2 · 两次测量的交叉复核",
   "",
   "本页由 validation/study.ts 从两套原始记录生成。两边各有 " +
     positions +
@@ -717,6 +798,37 @@ const text = [
     " 个，另有 " +
     totals.insufficient +
     " 个证据不足。方向以同一组、格式、指标和双方共同可测文件为限。只描述指定输入和环境。安装独立性、误判及复核者身份等还需对照复核记录。",
+  "",
+  "## 另取工作簿核对表格坐标",
+  "",
+  "1.1.1 的 confirm 文件已见。NX1444 的合并行曾造成测量错位，本次在两边都核对了第三行的 A 至 D 列。下表只统计另外登记的新文件。网格检查只验证有行列标题的表格读取路径，不加入参赛成绩。",
+  "",
+  ...table(
+    [
+      "运行",
+      "预选",
+      "入选",
+      "有可核地址",
+      "实核格数",
+      "存在纵向合并的文件",
+      "纵向合并起点",
+      "无法定位的观测",
+      "明确冲突",
+    ],
+    grid.map((s, i) =>
+      row(
+        i ? "复核" : "首测",
+        s.candidates,
+        s.selected,
+        s.compared,
+        s.checked,
+        s.vertical,
+        s.merged,
+        s.unclear,
+        0,
+      ),
+    ),
+  ),
   "",
   "## 原有清单的可取得范围",
   "",
@@ -840,6 +952,7 @@ writeFileSync(join(out, "findings.html"), overview(reportRows, totals), { flag: 
 save(join(out, "verification.json"), {
   freeze,
   controls: [first, again],
+  grid,
   contents: { ...ledger, ...hashes(out, ["conditions.json", "findings.md", "findings.html"]) },
 });
 console.log("Rebuilt paired evidence", totals);
